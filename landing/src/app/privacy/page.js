@@ -44,11 +44,6 @@ export default function PrivacyPage() {
               We automatically collect information about how you use FieldCore, including pages visited,
               features used, device type, browser, IP address, and session timestamps.
             </p>
-            <h3>Communications</h3>
-            <p>
-              If you use FieldCore's communication features (SMS, voice), records of those communications
-              may be stored as part of the Service.
-            </p>
             <h3>Payment Information</h3>
             <p>
               Payment card information is processed by our payment processor and is not stored on

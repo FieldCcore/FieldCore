@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 
@@ -9,6 +10,7 @@ export const metadata = {
 const EFFECTIVE = 'September 1, 2026';
 
 export default function SmsTermsPage() {
+  notFound();
   return (
     <>
       <Nav />

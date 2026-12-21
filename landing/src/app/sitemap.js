@@ -21,7 +21,6 @@ export default function sitemap() {
     { path: '/acceptable-use',                priority: 0.7, changeFrequency: 'monthly' },
     { path: '/security-reporting',            priority: 0.7, changeFrequency: 'monthly' },
     { path: '/contact',                       priority: 0.7, changeFrequency: 'yearly'  },
-    { path: '/terms',                         priority: 0.4, changeFrequency: 'yearly'  },
     { path: '/privacy',                       priority: 0.4, changeFrequency: 'yearly'  },
   ];
 

@@ -120,10 +120,10 @@ describe('Section 19 — Footer', () => {
       expect(legalLinks.some(a => a.getAttribute('href') === '/privacy')).toBe(true);
     });
 
-    it('links to /terms in the legal bar', () => {
+    it('does not link to /terms in the legal bar (unpublished)', () => {
       render(<Footer />);
       const legalLinks = Array.from(document.querySelectorAll('.footer-legal a'));
-      expect(legalLinks.some(a => a.getAttribute('href') === '/terms')).toBe(true);
+      expect(legalLinks.some(a => a.getAttribute('href') === '/terms')).toBe(false);
     });
 
     it('contains no href="#" placeholder links', () => {

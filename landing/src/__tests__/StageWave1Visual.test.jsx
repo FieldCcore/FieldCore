@@ -118,12 +118,12 @@ describe('Wave 1 — Footer', () => {
     expect(container.textContent).toContain('FieldCore Inc.');
   });
 
-  it('has Privacy Policy and Terms links', () => {
+  it('has Privacy Policy link and no Terms link (unpublished)', () => {
     const { container } = render(<Footer />);
     const privacyLink = container.querySelector('a[href="/privacy"]');
     const termsLink   = container.querySelector('a[href="/terms"]');
     expect(privacyLink).toBeInTheDocument();
-    expect(termsLink).toBeInTheDocument();
+    expect(termsLink).not.toBeInTheDocument();
   });
 
   it('renders no instruction-text leaks', () => {

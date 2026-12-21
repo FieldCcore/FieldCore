@@ -42,11 +42,6 @@ const TRUST_RESOURCES = [
     label: 'Privacy Policy',
     desc: 'How FieldCore collects, uses, and protects your personal information.',
   },
-  {
-    href: '/terms',
-    label: 'Terms of Service',
-    desc: 'Terms governing your use of the FieldCore platform.',
-  },
 ];
 
 export default function TrustPage() {
@@ -158,7 +153,7 @@ export default function TrustPage() {
               Data processing agreements, security questionnaires, and enterprise addenda are
               available through the FieldCore sales process. Contact us to begin that conversation.
             </div>
-            <div style={{ marginTop: 20 }}>
+            <div className="dv-sec-cta">
               <Link href="/contact" className="btn btn-sand">
                 Discuss your authorization use case
               </Link>

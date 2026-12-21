@@ -41,7 +41,7 @@ export default function AcceptableUsePage() {
         <p className="mkt-hero-sub">
           The FieldCore platform is intended for institutions that need to evaluate
           authorization based on real authority evidence. Use of the platform is subject
-          to the Terms of Service and this Acceptable Use Policy.
+          to this Acceptable Use Policy.
         </p>
       </section>
 
@@ -99,30 +99,15 @@ export default function AcceptableUsePage() {
         </div>
       </section>
 
-      {/* ── Terms reference ───────────────────────────────────────────── */}
-      <section className="mkt-section mkt-section-white" aria-labelledby="au-terms-heading">
+      {/* ── Contact ───────────────────────────────────────────────────── */}
+      <section className="mkt-section mkt-section-white">
         <div className="dv-sec-wrap">
-          <div className="dv-sec-meta">
-            <p className="dv-sec-label">Terms of Service</p>
-            <h2 id="au-terms-heading" className="dv-sec-h2">
-              This policy and the Terms.
-            </h2>
-          </div>
           <div className="dv-sec-content">
-            <p className="dv-body">
-              This Acceptable Use Policy is incorporated into and governed by the{' '}
-              <Link href="/terms" style={{ color: 'var(--navy)', fontWeight: 600 }}>
-                Terms of Service
-              </Link>
-              . Capitalized terms not defined here have the meanings given in the Terms of Service.
-              In the event of a conflict between this policy and the Terms of Service, the Terms
-              of Service govern.
-            </p>
             <p className="dv-body">
               Questions about permitted uses should be directed to the FieldCore team before
               beginning that use — not after.
             </p>
-            <div style={{ marginTop: 20 }}>
+            <div className="dv-sec-cta">
               <Link href="/contact" className="btn btn-sand">
                 Discuss your authorization use case
               </Link>

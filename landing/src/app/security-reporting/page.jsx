@@ -71,12 +71,12 @@ export default function SecurityReportingPage() {
               We are interested in reports of genuine security vulnerabilities in the FieldCore
               platform, including but not limited to:
             </p>
-            <ul className="sr-what-list" aria-label="Reportable vulnerability types" style={{ marginTop: 12 }}>
+            <ul className="sr-what-list" aria-label="Reportable vulnerability types">
               {WHAT_TO_REPORT.map((item, i) => (
                 <li key={i}>{item}</li>
               ))}
             </ul>
-            <p className="dv-body" style={{ marginTop: 16 }}>
+            <p className="dv-body">
               We are not looking for reports of missing security headers in isolation, rate limiting
               on non-sensitive endpoints, or theoretical vulnerabilities without a demonstrated
               impact path.
@@ -105,7 +105,7 @@ export default function SecurityReportingPage() {
                 <li key={i}>{item}</li>
               ))}
             </ol>
-            <div className="sr-contact-row" style={{ marginTop: 20 }}>
+            <div className="sr-contact-row">
               <span>Send your report to</span>
               <a href="mailto:hello@getfieldcore.com" className="sr-contact-link">
                 hello@getfieldcore.com

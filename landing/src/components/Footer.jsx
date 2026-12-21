@@ -69,7 +69,6 @@ export default function Footer() {
           <span className="footer-copy">© 2026 FieldCore Inc.</span>
           <div className="footer-legal">
             <Link href="/privacy">Privacy Policy</Link>
-            <Link href="/terms">Terms of Service</Link>
           </div>
         </div>
 

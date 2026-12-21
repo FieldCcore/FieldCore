@@ -9702,6 +9702,9 @@ footer.site-footer { background: var(--n); padding: 80px 6% 48px; border-top: 1p
 }
 .dv-ghost-cta:hover { color: rgba(255,255,255,.85); }
 
+/* ── CTA wrapper inside dv-sec-content ── */
+.dv-sec-cta { margin-top: 20px; }
+
 /* ── Navy section variants ── */
 .dv-sec-label-dim { color: rgba(255,255,255,.35); }
 .dv-sec-h2-light  { color: var(--wh); }
@@ -9819,7 +9822,7 @@ footer.site-footer { background: var(--n); padding: 80px 6% 48px; border-top: 1p
   margin: 0 0 20px;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .st-asm-item {
@@ -9899,7 +9902,7 @@ footer.site-footer { background: var(--n); padding: 80px 6% 48px; border-top: 1p
 
 @media (max-width: 1280px) {
   .st-asm-list {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
   }
   .st-asm-item {
@@ -9912,7 +9915,7 @@ footer.site-footer { background: var(--n); padding: 80px 6% 48px; border-top: 1p
 
 @media (max-width: 767px) {
   .st-asm-list {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
   }
 }
@@ -10360,7 +10363,7 @@ footer.site-footer { background: var(--n); padding: 80px 6% 48px; border-top: 1p
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .sr-what-list {
-  list-style: none; margin: 16px 0 0; padding: 0;
+  list-style: none; margin: 12px 0 0; padding: 0;
   display: flex; flex-direction: column; gap: 10px;
 }
 .sr-what-list li {
@@ -10370,6 +10373,7 @@ footer.site-footer { background: var(--n); padding: 80px 6% 48px; border-top: 1p
 .sr-what-list li::before {
   content: '—'; color: var(--st); flex-shrink: 0;
 }
+.sr-what-list + .dv-body { margin-top: 16px; }
 
 .sr-how-list {
   list-style: none; margin: 16px 0 0; padding: 0;
@@ -10388,8 +10392,8 @@ footer.site-footer { background: var(--n); padding: 80px 6% 48px; border-top: 1p
   flex-shrink: 0; min-width: 22px;
 }
 .sr-contact-row {
-  display: flex; gap: 12px; align-items: center; margin-top: 8px;
-  font-size: 14px; color: var(--sl);
+  display: flex; gap: 12px; align-items: center; margin-top: 20px;
+  font-size: 14px; color: var(--sl); flex-wrap: wrap;
 }
 .sr-contact-link { color: var(--navy); font-weight: 600; text-decoration: none; }
 .sr-contact-link:hover { text-decoration: underline; }

@@ -4,7 +4,7 @@
  * Covers:
  *  - /trust  — Trust & Legal hub renders, resource index links, assurance summary, contractual note
  *  - /ai-data-use — AI participation, human boundary, runtime evaluation, limits, no prohibited claims
- *  - /acceptable-use — Permitted purpose, prohibited uses list, Terms reference
+ *  - /acceptable-use — Permitted purpose, prohibited uses list, no Terms reference
  *  - /security-reporting — What to report, how to report (hello@getfieldcore.com), responsible disclosure, no bounty/SLA
  *  - Shared assurance data — security-trust and trust hub import from same module
  *  - Footer — Trust & Legal column links (/trust, /ai-data-use, /acceptable-use, /security-reporting)
@@ -106,9 +106,9 @@ describe('/trust — resource index links', () => {
     expect(container.querySelector('a[href="/privacy"]')).toBeInTheDocument();
   });
 
-  it('links to /terms', () => {
+  it('does not link to /terms (unpublished)', () => {
     const { container } = render(<TrustPage />);
-    expect(container.querySelector('a[href="/terms"]')).toBeInTheDocument();
+    expect(container.querySelector('a[href="/terms"]')).not.toBeInTheDocument();
   });
 });
 
@@ -318,10 +318,15 @@ describe('/acceptable-use — prohibited uses section', () => {
   });
 });
 
-describe('/acceptable-use — Terms reference section', () => {
-  it('links to /terms', () => {
+describe('/acceptable-use — Terms reference removed', () => {
+  it('does not link to /terms (unpublished)', () => {
     const { container } = render(<AcceptableUsePage />);
-    expect(container.querySelector('a[href="/terms"]')).toBeInTheDocument();
+    expect(container.querySelector('a[href="/terms"]')).not.toBeInTheDocument();
+  });
+
+  it('renders no "Terms of Service" text', () => {
+    const { container } = render(<AcceptableUsePage />);
+    expect(container.textContent).not.toContain('Terms of Service');
   });
 
   it('links to /contact', () => {
