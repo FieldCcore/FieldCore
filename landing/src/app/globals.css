@@ -9871,8 +9871,6 @@ footer.site-footer { background: var(--n); padding: 80px 6% 48px; border-top: 1p
   border: 1px solid var(--lg);
   border-radius: 3px;
   padding: 2px 7px;
-  white-space: nowrap;
-  flex-shrink: 0;
   line-height: 1.5;
   align-self: flex-start;
   margin-top: 1px;

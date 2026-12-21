@@ -72,7 +72,7 @@ export default function SecurityTrustPage() {
               {ASSURANCE_STATUS_ITEMS.map(item => (
                 <li key={item.num} className="st-asm-item">
                   <div className="glyph-wrap glyph-wrap-assurance glyph-wrap-sm">
-                    <FieldCoreGlyph name={item.glyph} size={15} />
+                    <FieldCoreGlyph name={item.glyph} size={14} />
                   </div>
                   <span className="st-asm-num" aria-hidden="true">{item.num}</span>
                   <div className="st-asm-header">

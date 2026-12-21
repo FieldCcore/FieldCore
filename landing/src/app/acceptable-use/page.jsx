@@ -102,6 +102,7 @@ export default function AcceptableUsePage() {
       {/* ── Contact ───────────────────────────────────────────────────── */}
       <section className="mkt-section mkt-section-white">
         <div className="dv-sec-wrap">
+          <div className="dv-sec-meta" />
           <div className="dv-sec-content">
             <p className="dv-body">
               Questions about permitted uses should be directed to the FieldCore team before
