@@ -248,7 +248,7 @@ describe('Section 1 is unaffected', () => {
     expect(screen.getByText('Before the action happens.')).toBeInTheDocument();
   });
 
-  it('Hero CTA href="#deepdive" links to the Section 2 anchor', () => {
+  it('Hero secondary CTA href="#how-it-works" (updated from #deepdive)', () => {
     render(
       <>
         <Hero />
@@ -256,8 +256,8 @@ describe('Section 1 is unaffected', () => {
       </>
     );
     const cta = screen.getByRole('link', { name: /see how fieldcore works/i });
-    expect(cta).toHaveAttribute('href', '#deepdive');
-    // Section 2 has id="deepdive"
+    expect(cta).toHaveAttribute('href', '#how-it-works');
+    // Category section still has id="deepdive" (unchanged)
     expect(document.getElementById('deepdive')).toBeInTheDocument();
   });
 });

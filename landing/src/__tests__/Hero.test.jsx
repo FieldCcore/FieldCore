@@ -55,16 +55,9 @@ describe('Public navigation', () => {
     expect(screen.getByRole('navigation')).toBeInTheDocument();
   });
 
-  it('has a Sign in link pointing to /login', () => {
+  it('has a "Discuss your authorization use case" link pointing to /contact', () => {
     render(<Nav />);
-    const links = screen.getAllByRole('link', { name: /sign in/i });
-    expect(links.length).toBeGreaterThan(0);
-    expect(links[0]).toHaveAttribute('href', '/login');
-  });
-
-  it('has a Request a demo link pointing to /contact', () => {
-    render(<Nav />);
-    const links = screen.getAllByRole('link', { name: /request a demo/i });
+    const links = screen.getAllByRole('link', { name: /discuss your authorization use case/i });
     expect(links.length).toBeGreaterThan(0);
     expect(links[0]).toHaveAttribute('href', '/contact');
   });
@@ -95,7 +88,7 @@ describe('Hero headline and CTAs', () => {
 
   it('renders the primary CTA linking to /contact', () => {
     render(<Hero />);
-    const cta = screen.getByRole('link', { name: /request an enterprise demo/i });
+    const cta = screen.getByRole('link', { name: /discuss your authorization use case/i });
     expect(cta).toBeInTheDocument();
     expect(cta).toHaveAttribute('href', '/contact');
   });
@@ -346,19 +339,22 @@ describe('Decision evidence and authority interactions', () => {
   });
 });
 
-// ─── Reduced motion ───────────────────────────────────────────────────────────
-describe('Prefers-reduced-motion', () => {
-  it('shows all trace items and decision immediately without animations', async () => {
-    vi.useRealTimers();
-    mockMatchMedia(true);
+// ─── Animation completion ─────────────────────────────────────────────────────
+describe('Animation sequence', () => {
+  it('reveals all trace items and decision after timers complete', async () => {
+    vi.useFakeTimers();
+    mockMatchMedia(false);
 
     const { container } = render(<Hero />);
 
-    await waitFor(() => {
-      expect(container.querySelectorAll('.ac-trace-item.ac-revealed').length).toBe(6);
-    }, { timeout: 2000 });
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
 
+    expect(container.querySelectorAll('.ac-trace-item.ac-revealed').length).toBe(6);
     expect(screen.getByText('Review required')).toBeInTheDocument();
     expect(container.querySelector('.ac-decision.ac-decision-visible')).toBeInTheDocument();
+
+    vi.useRealTimers();
   });
 });

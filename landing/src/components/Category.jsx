@@ -5,13 +5,7 @@ import { Fragment, useEffect, useRef } from 'react';
 function useReveal(ref) {
   useEffect(() => {
     if (!ref.current) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const items = ref.current.querySelectorAll('.cat-reveal');
-
-    if (reduced) {
-      items.forEach(el => el.classList.add('cat-revealed'));
-      return;
-    }
 
     const io = new IntersectionObserver(
       entries => entries.forEach(entry => {

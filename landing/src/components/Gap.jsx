@@ -5,12 +5,7 @@ import { useEffect, useRef } from 'react';
 function useReveal(ref) {
   useEffect(() => {
     if (!ref.current) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const items = ref.current.querySelectorAll('.gap-reveal');
-    if (reduced) {
-      items.forEach(el => el.classList.add('gap-revealed'));
-      return;
-    }
     const io = new IntersectionObserver(
       entries => entries.forEach(entry => {
         if (entry.isIntersecting) {

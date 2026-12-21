@@ -1,41 +1,29 @@
 import Nav from '@/components/Nav';
 import Hero from '@/components/Hero';
-import Category from '@/components/Category';
-import Gap from '@/components/Gap';
+import WhyFieldCore from '@/components/WhyFieldCore';
 import How from '@/components/How';
-import Layers from '@/components/Layers';
 import Platform from '@/components/Platform';
-import Integrations from '@/components/Integrations';
-import Roles from '@/components/Roles';
-import UseCases from '@/components/UseCases';
-import Outcomes from '@/components/Outcomes';
-import Implementation from '@/components/Implementation';
-import SecurityArchitecture from '@/components/SecurityArchitecture';
-import ComplianceAssurance from '@/components/ComplianceAssurance';
-import DecisionHistory from '@/components/DecisionHistory';
-import EvaluationInterface from '@/components/EvaluationInterface';
-import CommercialModel from '@/components/CommercialModel';
+import WhereItApplies from '@/components/WhereItApplies';
+import SecurityTeaser from '@/components/SecurityTeaser';
+import EnterpriseAdoption from '@/components/EnterpriseAdoption';
+import FAQ from '@/components/FAQ';
+import FinalCTA from '@/components/FinalCTA';
+import Footer from '@/components/Footer';
 
 export default function Home() {
   return (
     <>
       <Nav />
       <Hero />
-      <Category />
-      <Gap />
+      <WhyFieldCore />
       <How />
-      <Layers />
       <Platform />
-      <Integrations />
-      <Roles />
-      <UseCases />
-      <Outcomes />
-      <Implementation />
-      <SecurityArchitecture />
-      <ComplianceAssurance />
-      <DecisionHistory />
-      <EvaluationInterface />
-      <CommercialModel />
+      <WhereItApplies />
+      <SecurityTeaser />
+      <EnterpriseAdoption />
+      <FAQ />
+      <FinalCTA />
+      <Footer />
     </>
   );
 }

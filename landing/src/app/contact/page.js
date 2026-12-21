@@ -1,5 +1,6 @@
 import MarketingShell from '@/components/MarketingShell';
 import ContactForm from '@/components/ContactForm';
+import FieldCoreGlyph from '@/components/FieldCoreGlyph';
 
 export const metadata = {
   title: 'Contact FieldCore | Talk with the Team',
@@ -8,22 +9,22 @@ export const metadata = {
 
 const CONTACT_ITEMS = [
   {
-    icon: '📧',
+    glyph: 'signal',
     label: 'General inquiries',
     value: 'hello@getfieldcore.com',
   },
   {
-    icon: '💼',
+    glyph: 'interlock',
     label: 'Sales & partnerships',
     value: 'sales@getfieldcore.com',
   },
   {
-    icon: '🆘',
+    glyph: 'lifeline',
     label: 'Account support',
     value: 'support@getfieldcore.com',
   },
   {
-    icon: '📰',
+    glyph: 'editorial-page',
     label: 'Press & media',
     value: 'press@getfieldcore.com',
   },
@@ -52,13 +53,15 @@ export default function ContactPage() {
           <div>
             <div className="contact-info-title">Get in touch.</div>
             <p className="contact-info-body">
-              Whether you're evaluating FieldCore for your business, need support with your account,
-              or have a partnership idea — use the form or reach out directly to the relevant team.
+              Whether you're discussing an authorization use case, need account support, or have a
+              partnership inquiry — use the form or reach out directly to the relevant team.
             </p>
             <div className="contact-info-items">
               {CONTACT_ITEMS.map((item) => (
                 <div key={item.label} className="contact-info-item">
-                  <div className="contact-info-icon">{item.icon}</div>
+                  <div className="contact-info-icon glyph-wrap glyph-wrap-sand glyph-wrap-md">
+                    <FieldCoreGlyph name={item.glyph} size={18} />
+                  </div>
                   <div>
                     <div className="contact-info-label">{item.label}</div>
                     <div className="contact-info-value">{item.value}</div>

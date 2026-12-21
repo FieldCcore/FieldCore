@@ -6,7 +6,7 @@ export const metadata = {
   description: 'FieldCore Privacy Policy. Learn how we collect, use, and protect your personal information.',
 };
 
-const EFFECTIVE = 'September 1, 2026';
+const EFFECTIVE = 'October 31, 2026';
 
 export default function PrivacyPage() {
   return (
@@ -35,9 +35,9 @@ export default function PrivacyPage() {
             </p>
             <h3>Business and Operational Data</h3>
             <p>
-              To provide the Service, we process information you enter about your business operations:
-              client names, addresses, phone numbers, job records, invoices, payment records, and
-              communication history. This data belongs to you as described in our Terms of Service.
+              To provide the Service, we process information you enter about your operations:
+              institution names, addresses, phone numbers, authority instruments, authorization
+              records, and decision history. This data belongs to you as described in our Terms of Service.
             </p>
             <h3>Usage Information</h3>
             <p>
@@ -53,6 +53,18 @@ export default function PrivacyPage() {
             <p>
               Payment card information is processed by our payment processor and is not stored on
               FieldCore systems in unencrypted form.
+            </p>
+            <h3>Ask About FieldCore Queries</h3>
+            <p>
+              The FieldCore website includes an optional AI knowledge assistant ("Ask About FieldCore").
+              When you submit a question through this feature, the text of your question and recent
+              conversation context (up to the last few turns of your current session) are transmitted
+              to a third-party AI service provider (currently Anthropic or OpenAI) solely to generate
+              a response. FieldCore does not store your question text or the conversation after your
+              session ends. No account information is associated with these queries. The UI advises
+              users not to include confidential, customer, or personal information in queries, and
+              we encourage you to follow that guidance. The AI provider processes your query under
+              its own terms and privacy policy.
             </p>
           </div>
 
@@ -78,6 +90,13 @@ export default function PrivacyPage() {
               We share information with third-party vendors who help us operate FieldCore, including
               payment processors, cloud hosting providers, telephony services, and analytics tools.
               These providers are contractually required to protect your information.
+            </p>
+            <p>
+              When the Ask About FieldCore assistant is active, question text and recent conversation
+              context are shared with our AI service provider (Anthropic or OpenAI) for the sole purpose
+              of generating a response.
+              FieldCore uses API access and does not authorize these providers to use query content
+              to train their models. See each provider's privacy policy for details on their data practices.
             </p>
             <h3>Legal Requirements</h3>
             <p>

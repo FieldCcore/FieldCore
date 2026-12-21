@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // ── Step definitions ──────────────────────────────────────────────────────────
 const STEPS = [
@@ -311,7 +311,7 @@ function ProveVisual() {
   );
 }
 
-// ── Visual map — component references so isActive prop can be passed ──────────
+// ── Visual map ────────────────────────────────────────────────────────────────
 const VISUAL_COMPONENTS = {
   intake:       IntakeVisual,
   extract:      ExtractVisual,
@@ -321,21 +321,27 @@ const VISUAL_COMPONENTS = {
   prove:        ProveVisual,
 };
 
+// ── Step narrative copy (left column) ────────────────────────────────────────
+const STEP_NARRATIVES = {
+  intake:       'Submit authority evidence — documents, agreements, directives — into a controlled FieldCore case. The document is on record as evidence only. Nothing is evaluated until the process explicitly advances.',
+  extract:      'FieldCore AI reads the unstructured document and proposes structured candidate values. These are proposals, not authority. Every candidate is explicitly flagged as unverified until your institution acts on it.',
+  verify:       'An authorized reviewer in your institution examines each AI-proposed candidate against the original source. They accept, reject, or defer. Only human-confirmed candidates can advance to the canonical record.',
+  canonicalize: 'Accepted candidates are assembled into a structured, versioned authority instrument — the canonical record your systems evaluate against. Every field is evidence-linked and traceable to a specific document reference.',
+  evaluate:     'An incoming authorization request is evaluated against the verified instrument and your institutional policy by a deterministic rules engine. No AI is in the runtime path. The engine produces an explainable decision.',
+  prove:        'Every decision generates a complete, structured record: what was evaluated, what evidence applied, what policy governed, and why the decision was reached. Fully auditable for compliance or dispute resolution.',
+};
+
 // ── Main export ───────────────────────────────────────────────────────────────
 export default function How() {
-  const stepsRef  = useRef(null);
-  const introRef  = useRef(null);
-  const [activeStep, setActiveStep] = useState('intake');
+  const stepsRef          = useRef(null);
+  const introRef          = useRef(null);
+  const isProgrammaticNav = useRef(false);
+  const [activeStep, setActiveStep]         = useState('intake');
   const [activatedSteps, setActivatedSteps] = useState(() => new Set());
 
   // Scroll-reveal for section intro
   useEffect(() => {
     if (!introRef.current) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      introRef.current.classList.add('how-revealed');
-      return;
-    }
     const io = new IntersectionObserver(
       ([e]) => { if (e.isIntersecting) { e.target.classList.add('how-revealed'); io.disconnect(); } },
       { threshold: 0.1 }
@@ -344,37 +350,92 @@ export default function How() {
     return () => io.disconnect();
   }, []);
 
-  // Step nav tracking
+  // Step nav tracking — scroll event is single-frame responsive vs IO's async delay
   useEffect(() => {
     if (!stepsRef.current) return;
-    const visible = new Set();
-    const io = new IntersectionObserver(
-      entries => {
-        entries.forEach(e => {
-          const id = e.target.dataset.stepId;
-          if (e.isIntersecting) {
-            visible.add(id);
-            setActivatedSteps(prev => {
-              if (prev.has(id)) return prev;
-              const next = new Set(prev);
-              next.add(id);
-              return next;
-            });
-          } else visible.delete(id);
-        });
-        const first = STEPS.find(s => visible.has(s.id));
-        if (first) setActiveStep(first.id);
-      },
-      { rootMargin: '-60px 0px -50% 0px', threshold: 0 }
-    );
-    stepsRef.current.querySelectorAll('[data-step-id]').forEach(el => io.observe(el));
-    return () => io.disconnect();
+    let rafId = null;
+
+    function updateActive() {
+      rafId = null;
+      if (isProgrammaticNav.current) return;
+      const els = Array.from(stepsRef.current.querySelectorAll('[data-step-id]'));
+      const passed = els.filter(el => el.getBoundingClientRect().top <= 80);
+      if (!passed.length) return;
+      const active = passed[passed.length - 1].dataset.stepId;
+      setActiveStep(active);
+      setActivatedSteps(prev => {
+        const incoming = passed.map(el => el.dataset.stepId).filter(id => !prev.has(id));
+        if (!incoming.length) return prev;
+        const next = new Set(prev);
+        incoming.forEach(id => next.add(id));
+        return next;
+      });
+    }
+
+    function onScroll() {
+      if (!rafId) rafId = requestAnimationFrame(updateActive);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   function scrollToStep(id) {
     const el = document.getElementById(`how-step-${id}`);
     if (!el) return;
-    const y = el.getBoundingClientRect().top + window.scrollY - 100;
+
+    // Immediately synchronize nav + visualization — this is the canonical source of truth
+    setActiveStep(id);
+    setActivatedSteps(prev => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+
+    const y = el.getBoundingClientRect().top + window.scrollY - 80;
+
+    // Instant jump for reduced-motion; no lock needed
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      return;
+    }
+
+    // Lock scroll tracking so it doesn't override the immediate setActiveStep
+    isProgrammaticNav.current = true;
+
+    let released = false;
+    let fallbackId;
+
+    function release(userInterrupted) {
+      if (released) return;
+      released = true;
+      isProgrammaticNav.current = false;
+      window.removeEventListener('scrollend', onScrollEnd);
+      window.removeEventListener('wheel',     onUserInput);
+      window.removeEventListener('touchmove', onUserInput);
+      window.removeEventListener('keydown',   onUserInput);
+      clearTimeout(fallbackId);
+      if (userInterrupted && stepsRef.current) {
+        // Hand off immediately to scroll-position tracking
+        const els = Array.from(stepsRef.current.querySelectorAll('[data-step-id]'));
+        const passed = els.filter(el => el.getBoundingClientRect().top <= 80);
+        if (passed.length) setActiveStep(passed[passed.length - 1].dataset.stepId);
+      }
+    }
+
+    function onScrollEnd() { release(false); }
+    function onUserInput()  { release(true);  }
+
+    window.addEventListener('scrollend', onScrollEnd, { once: true });
+    window.addEventListener('wheel',     onUserInput, { once: true, passive: true });
+    window.addEventListener('touchmove', onUserInput, { once: true, passive: true });
+    window.addEventListener('keydown',   onUserInput, { once: true });
+    fallbackId = setTimeout(onScrollEnd, 1500);
+
     window.scrollTo({ top: y, behavior: 'smooth' });
   }
 
@@ -388,6 +449,7 @@ export default function How() {
           <h2 id="how-heading" className="how-headline">
             From authority evidence to an explainable decision.
           </h2>
+          <p className="how-tagline">AI reads. Humans verify. Rules evaluate.</p>
           <p className="how-lead">
             FieldCore separates extraction, human verification, structured authority, and
             deterministic evaluation so evidence does not become authority without
@@ -395,51 +457,80 @@ export default function How() {
           </p>
         </div>
 
-        {/* ── Two-column layout ── */}
+        {/* ── Two-column layout: narrative LEFT, sticky visualization RIGHT ── */}
         <div className="how-layout">
 
-          {/* Left: sticky step nav */}
-          <nav className="how-nav" aria-label="Workflow steps">
-            <ol className="how-nav-list">
-              {STEPS.map(s => (
-                <li key={s.id} className={`how-nav-item${activeStep === s.id ? ' how-nav-item--active' : ''}`}>
-                  <button
-                    className="how-nav-btn"
-                    onClick={() => scrollToStep(s.id)}
-                    aria-current={activeStep === s.id ? 'step' : undefined}
-                    aria-label={`Go to step ${s.num}: ${s.title}`}
-                  >
-                    <span className="how-nav-num">{s.num}</span>
-                    <span className="how-nav-title">{s.title}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </nav>
+          {/* Left: scrollable narrative steps */}
+          <div className="how-narrative" ref={stepsRef}>
+            {STEPS.map(s => (
+              <div
+                key={s.id}
+                id={`how-step-${s.id}`}
+                className="how-step"
+                data-step-id={s.id}
+                data-stage={s.id}
+              >
+                <div className="how-step-header">
+                  <span className="how-step-num" aria-hidden="true">{s.num}</span>
+                  <h3 className="how-step-title">{s.title}</h3>
+                  <p className="how-step-tagline">{s.tagline}</p>
+                  <p className="how-step-body">{STEP_NARRATIVES[s.id]}</p>
+                </div>
+              </div>
+            ))}
+          </div>
 
-          {/* Right: step panels */}
-          <div className="how-steps" ref={stepsRef}>
+          {/* Right: sticky visualization */}
+          <div className="how-vis-sticky">
+
+            {/* Step progress nav */}
+            <nav className="how-nav" aria-label="Workflow steps">
+              <ol className="how-nav-list">
+                {STEPS.map(s => {
+                  const isActive = activeStep === s.id;
+                  return (
+                    <li
+                      key={s.id}
+                      className={`how-nav-item${isActive ? ' how-nav-item--active' : ''}`}
+                      data-stage={s.id}
+                      data-stage-active={isActive ? 'true' : undefined}
+                    >
+                      <button
+                        className="how-nav-btn"
+                        onClick={() => scrollToStep(s.id)}
+                        aria-current={isActive ? 'step' : undefined}
+                        aria-label={`Go to step ${s.num}: ${s.title}`}
+                      >
+                        <span className="how-nav-num">{s.num}</span>
+                        <span className="how-nav-title">{s.title}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+
+            {/* Visualization panels — one per step, only active is visible */}
             {STEPS.map(s => {
               const VC = VISUAL_COMPONENTS[s.id];
+              const isActive = activeStep === s.id;
               const wasActive = activatedSteps.has(s.id);
               return (
                 <div
                   key={s.id}
-                  id={`how-step-${s.id}`}
-                  className="how-step"
-                  data-step-id={s.id}
+                  className={[
+                    'how-vis-panel',
+                    isActive ? 'how-vis-panel--active' : '',
+                    wasActive ? 'how-step-was-active' : '',
+                  ].filter(Boolean).join(' ')}
+                  data-stage={s.id}
+                  data-stage-active={isActive ? 'true' : undefined}
                 >
-                  <div className="how-step-header">
-                    <span className="how-step-num" aria-hidden="true">{s.num}</span>
-                    <h3 className="how-step-title">{s.title}</h3>
-                    <p className="how-step-tagline">{s.tagline}</p>
-                  </div>
-                  <div className={`how-step-visual${wasActive ? ' how-step-was-active' : ''}`}>
-                    <VC isActive={wasActive} />
-                  </div>
+                  <VC />
                 </div>
               );
             })}
+
           </div>
         </div>
 

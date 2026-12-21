@@ -6,42 +6,40 @@ import { usePathname } from 'next/navigation';
 const NAV_ITEMS = [
   {
     label: 'Platform',
-    type: 'dropdown',
-    paths: ['/features', '/pricing', '/compare', '/updates'],
-    items: [
-      { href: '/features', label: 'Features',  desc: 'Capabilities, modules, and the Authority Engine.' },
-      { href: '/pricing',  label: 'Pricing',   desc: 'Plans for every stage of growth.'              },
-      { href: '/compare',  label: 'Compare',   desc: 'FieldCore vs. alternatives.'                   },
-      { href: '/updates',  label: 'Updates',   desc: 'Release history and upcoming improvements.'     },
-    ],
+    type: 'link',
+    href: '/platform',
+    paths: ['/platform', '/implementation', '/pricing'],
   },
   {
     label: 'Solutions',
-    type: 'link',
-    href: '/verticals',
-    paths: ['/verticals'],
+    type: 'dropdown',
+    paths: ['/solutions'],
+    items: [
+      { href: '/solutions/banking-wealth',      label: 'Banking & Wealth',    desc: 'Financial authority and transfer authorization.'   },
+      { href: '/solutions/healthcare',          label: 'Healthcare',          desc: 'Clinical and care directive authorization.'        },
+      { href: '/solutions/legal-corporate',     label: 'Legal & Corporate',   desc: 'Corporate resolution and signing authority.'       },
+      { href: '/solutions/critical-operations', label: 'Critical Operations', desc: 'High-consequence operational authorization.'       },
+    ],
   },
   {
     label: 'Developers',
     type: 'link',
-    href: '/contact',
-    paths: [],
+    href: '/developers',
+    paths: ['/developers'],
   },
   {
     label: 'Security & Trust',
     type: 'link',
-    href: '/contact',
-    paths: [],
+    href: '/security-trust',
+    paths: ['/security-trust'],
   },
   {
     label: 'Resources',
     type: 'dropdown',
-    paths: ['/blog', '/faq', '/about', '/careers', '/partners', '/press', '/contact'],
+    paths: ['/faq', '/contact'],
     items: [
-      { href: '/blog',    label: 'Blog',    desc: 'Insights on authority, policy, and operations.'   },
-      { href: '/faq',     label: 'FAQ',     desc: 'Answers to common questions.'                     },
-      { href: '/about',   label: 'About',   desc: 'Our mission, team, and values.'                   },
-      { href: '/contact', label: 'Contact', desc: 'Talk with the FieldCore team.'                    },
+      { href: '/faq',     label: 'FAQ',     desc: 'Answers to common questions.'  },
+      { href: '/contact', label: 'Contact', desc: 'Talk with the FieldCore team.' },
     ],
   },
 ];
@@ -150,8 +148,7 @@ export default function Nav() {
         </div>
 
         <div className="nav-ctas">
-          <Link href="/login" className="btn btn-ghost">Sign in</Link>
-          <Link href="/contact" className="btn btn-sand">Request a demo</Link>
+          <Link href="/contact" className="btn btn-sand">Discuss your authorization use case</Link>
         </div>
 
         {/* Hamburger */}
@@ -223,20 +220,12 @@ export default function Nav() {
 
             <div className="nm-ctas">
               <Link
-                href="/login"
-                className="btn btn-ghost"
-                style={{ width: '100%', justifyContent: 'center' }}
-                onClick={() => setMobileOpen(false)}
-              >
-                Sign in
-              </Link>
-              <Link
                 href="/contact"
                 className="btn btn-sand"
                 style={{ width: '100%', justifyContent: 'center' }}
                 onClick={() => setMobileOpen(false)}
               >
-                Request a demo
+                Discuss your authorization use case
               </Link>
             </div>
           </div>

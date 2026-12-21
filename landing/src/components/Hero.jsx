@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useRef, useCallback } from 'react';
+import Link from 'next/link';
 
 // ─── Scenario data ─────────────────────────────────────────────────────────
 // Authority Engine semantics (production): agentRoles is empty for all instrument
@@ -237,6 +238,7 @@ function CloseIcon() {
 function AuthConsole() {
   const [activeId, setActiveId]             = useState('banking');
   const [revealedCount, setRevealedCount]   = useState(0);
+  const [activeCheckIdx, setActiveCheckIdx] = useState(0);
   const [decided, setDecided]               = useState(false);
   const [openPanel, setOpenPanel]           = useState(null); // 'evidence' | 'authority' | null
   const [detailsOpen, setDetailsOpen]       = useState(false);
@@ -250,24 +252,18 @@ function AuthConsole() {
     timerRefs.current.forEach(clearTimeout);
     timerRefs.current = [];
     setRevealedCount(0);
+    setActiveCheckIdx(0);
     setDecided(false);
     setOpenPanel(null);
-
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reduced) {
-      setRevealedCount(SCENARIOS[activeId].trace.length);
-      setDecided(true);
-      return;
-    }
 
     const traceLen = SCENARIOS[activeId].trace.length;
     TRACE_DELAYS.slice(0, traceLen).forEach((delay, i) => {
       const t = setTimeout(() => {
         setRevealedCount(i + 1);
-        if (i === traceLen - 1) {
+        if (i < traceLen - 1) {
+          setActiveCheckIdx(i + 1);
+        } else {
+          setActiveCheckIdx(-1);
           const t2 = setTimeout(() => setDecided(true), 230);
           timerRefs.current.push(t2);
         }
@@ -367,7 +363,12 @@ function AuthConsole() {
           {scenario.trace.map((item, i) => (
             <div
               key={`${activeId}-${i}`}
-              className={`ac-trace-item${i < revealedCount ? ' ac-revealed' : ''}${item.status === 'review' ? ' ac-trace-review' : ''}`}
+              className={[
+                'ac-trace-item',
+                i < revealedCount ? 'ac-revealed' : '',
+                i === activeCheckIdx && i >= revealedCount ? 'ac-trace-active' : '',
+                item.status === 'review' ? 'ac-trace-review' : '',
+              ].filter(Boolean).join(' ')}
             >
               <div className={`ac-trace-dot${item.status === 'review' ? ' ac-trace-dot-review' : ''}`}>
                 {item.status === 'review' ? <ReviewDot /> : <CheckIcon />}
@@ -491,10 +492,10 @@ export default function Hero() {
             context into explainable authorization decisions your systems can act on.
           </p>
           <div className="ph-ctas">
-            <a href="/contact" className="ph-cta-primary">Request an enterprise demo</a>
-            <a href="#deepdive" className="ph-cta-secondary">See how FieldCore works</a>
+            <Link href="/contact" className="ph-cta-primary">Discuss your authorization use case</Link>
+            <a href="#how-it-works" className="ph-cta-secondary">See how FieldCore works</a>
           </div>
-          <a href="/contact" className="ph-cta-tertiary">Security &amp; Trust &#8594;</a>
+          <Link href="/contact" className="ph-cta-tertiary">Security &amp; Trust &#8594;</Link>
         </div>
         <div className="ph-right">
           <AuthConsole />

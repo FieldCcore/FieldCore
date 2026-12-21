@@ -29,9 +29,6 @@ export default function Layers() {
 
   useEffect(() => {
     if (!sectionRef.current) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) { setActive(true); return; }
-
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) { setActive(true); io.disconnect(); }
