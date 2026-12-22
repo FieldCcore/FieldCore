@@ -72,7 +72,7 @@ afterEach(() => {
 import AskFieldCoreGate from '@/components/AskFieldCoreGate';
 import { callMockProvider } from '@/lib/askProviderMock';
 import { validateAnswer, FALLBACK_ANSWER, FALLBACK_SOURCES } from '@/lib/askValidator';
-import { checkRateLimit, MAX_INPUT_LENGTH } from '@/lib/askRateLimit';
+import { checkVisitorRateLimit, MAX_INPUT_LENGTH, _resetMemStoreForTest } from '@/lib/askRateLimit';
 import { FAQ_ITEMS } from '@/data/faqData';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -302,19 +302,21 @@ describe('7 — No secret values in client-accessible code', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('8 — Rate limit behavior', () => {
-  it('production limit is still 20 per window (NODE_ENV=test, not development)', () => {
+  beforeEach(() => { _resetMemStoreForTest(); vi.unstubAllEnvs(); });
+
+  it('production limit is still 20 per hour (NODE_ENV=test, not development)', async () => {
     // Test environment uses NODE_ENV='test' — production limit applies
     const ip = 'rl-prod-' + Math.random();
-    for (let i = 0; i < 20; i++) expect(checkRateLimit(ip)).toBe(true);
-    expect(checkRateLimit(ip)).toBe(false);
+    for (let i = 0; i < 20; i++) expect((await checkVisitorRateLimit(ip)).allowed).toBe(true);
+    expect((await checkVisitorRateLimit(ip)).allowed).toBe(false);
   });
 
-  it('development limit is relaxed: allows far more than 20 requests', () => {
+  it('development limit is relaxed: allows far more than 20 requests', async () => {
     vi.stubEnv('NODE_ENV', 'development');
     const ip = 'rl-dev-' + Math.random();
-    // Should easily allow 25 — well above the production ceiling
+    // Should easily allow 25 — well above the production hourly ceiling
     for (let i = 0; i < 25; i++) {
-      expect(checkRateLimit(ip)).toBe(true);
+      expect((await checkVisitorRateLimit(ip)).allowed).toBe(true);
     }
   });
 

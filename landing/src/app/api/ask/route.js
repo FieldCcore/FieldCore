@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { isAskEnabled, getProvider, callProvider } from '@/lib/askProvider';
 import { buildCorpus } from '@/lib/askCorpus';
 import { validateAnswer, FALLBACK_ANSWER, FALLBACK_SOURCES } from '@/lib/askValidator';
-import { checkRateLimit, MAX_INPUT_LENGTH } from '@/lib/askRateLimit';
+import { checkVisitorRateLimit, MAX_INPUT_LENGTH } from '@/lib/askRateLimit';
 import { routeMessage, SCOPE_REDIRECT, REACTION_REPLIES, CONTEXT_NO_REPLY } from '@/lib/askIntentRouter';
 import { detectIndustrySignal } from '@/lib/askRetriever';
 import { selectChips, STARTER_CHIPS } from '@/lib/askFollowUpMap';
@@ -157,10 +157,15 @@ export async function POST(request) {
   }
 
   const ip = getClientIp(request);
-  if (!checkRateLimit(ip)) {
+  const rl = await checkVisitorRateLimit(ip);
+  if (!rl.allowed) {
     return NextResponse.json(
-      { error: 'Too many requests. Please wait a moment before trying again.' },
-      { status: 429 }
+      {
+        answer: "You've reached the question limit for now. Please try again later, or contact FieldCore directly.",
+        sources: [{ label: 'Contact FieldCore', href: '/contact' }],
+        chips: [],
+      },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
     );
   }
 

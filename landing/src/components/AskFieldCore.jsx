@@ -103,8 +103,8 @@ export default function AskFieldCore() {
         };
       } else {
         responseData = {
-          answer: d.error ?? 'Unable to answer this question right now.',
-          sources: [],
+          answer: d.answer ?? d.error ?? 'Unable to answer this question right now.',
+          sources: d.sources ?? [],
           chips: [],
           replyType: 'substantive',
         };

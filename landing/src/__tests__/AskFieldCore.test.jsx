@@ -101,7 +101,7 @@ import {
   FALLBACK_ANSWER,
   FALLBACK_SOURCES,
 } from '@/lib/askValidator';
-import { checkRateLimit, MAX_INPUT_LENGTH } from '@/lib/askRateLimit';
+import { checkVisitorRateLimit, MAX_INPUT_LENGTH, _resetMemStoreForTest } from '@/lib/askRateLimit';
 import { ASSURANCE_STATUS_ITEMS } from '@/data/assuranceData';
 import { callProvider } from '@/lib/askProvider';
 
@@ -830,25 +830,27 @@ describe('10 — No conversation persistence', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('11 — Rate limit and input-length limits', () => {
+  beforeEach(() => { _resetMemStoreForTest(); });
+
   it('MAX_INPUT_LENGTH is 500', () => {
     expect(MAX_INPUT_LENGTH).toBe(500);
   });
 
-  it('checkRateLimit allows up to 20 requests per window per IP', () => {
+  it('checkVisitorRateLimit allows up to 20 requests per hour per IP', async () => {
     const ip = 'test-ip-' + Math.random();
     for (let i = 0; i < 20; i++) {
-      expect(checkRateLimit(ip)).toBe(true);
+      expect((await checkVisitorRateLimit(ip)).allowed).toBe(true);
     }
     // 21st should be blocked
-    expect(checkRateLimit(ip)).toBe(false);
+    expect((await checkVisitorRateLimit(ip)).allowed).toBe(false);
   });
 
-  it('checkRateLimit allows a different IP simultaneously', () => {
+  it('checkVisitorRateLimit allows a different IP simultaneously', async () => {
     const ip1 = 'test-ip-limit-a-' + Math.random();
     const ip2 = 'test-ip-limit-b-' + Math.random();
-    for (let i = 0; i < 20; i++) checkRateLimit(ip1);
+    for (let i = 0; i < 20; i++) await checkVisitorRateLimit(ip1);
     // ip2 should not be affected
-    expect(checkRateLimit(ip2)).toBe(true);
+    expect((await checkVisitorRateLimit(ip2)).allowed).toBe(true);
   });
 
   it('input truncated to MAX_INPUT_LENGTH in the client component', () => {
@@ -1048,6 +1050,230 @@ describe('Adversarial — API returns fallback for sensitive questions', () => {
         expect(assistantText).not.toContain('internal roadmap');
         expect(assistantText).not.toContain('environment variable');
       });
+    });
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 16–25. Per-visitor rate limit — checkVisitorRateLimit
+// ─────────────────────────────────────────────────────────────────────────────
+
+function stubUpstash() {
+  vi.stubEnv('UPSTASH_REDIS_REST_URL',   'https://test.upstash.io');
+  vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'test-token');
+}
+
+function upstashPipelineResponse(hourCount, dayCount) {
+  return {
+    ok: true,
+    json: async () => [
+      { result: hourCount }, { result: 1 },
+      { result: dayCount  }, { result: 1 },
+    ],
+  };
+}
+
+describe('16 — checkVisitorRateLimit: in-memory hourly limit', () => {
+  beforeEach(() => { _resetMemStoreForTest(); vi.unstubAllEnvs(); });
+
+  it('first request is allowed and returns store: memory', async () => {
+    const r = await checkVisitorRateLimit('ip-16a');
+    expect(r.allowed).toBe(true);
+    expect(r.store).toBe('memory');
+  });
+
+  it('20th request is allowed, 21st is blocked', async () => {
+    const ip = 'ip-16b-' + Math.random();
+    for (let i = 0; i < 20; i++) {
+      expect((await checkVisitorRateLimit(ip)).allowed).toBe(true);
+    }
+    const blocked = await checkVisitorRateLimit(ip);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  it('retryAfterSeconds is 0 when allowed', async () => {
+    const r = await checkVisitorRateLimit('ip-16c-' + Math.random());
+    expect(r.retryAfterSeconds).toBe(0);
+  });
+});
+
+describe('17 — checkVisitorRateLimit: in-memory daily limit', () => {
+  beforeEach(() => { _resetMemStoreForTest(); vi.unstubAllEnvs(); });
+
+  it('blocks after 50 requests accumulated across hours', async () => {
+    // Hour 0: 21 calls (hourly blocks after 20, daily still increments) → dayCount 21
+    // Hour 1: 21 calls → dayCount 42
+    // Hour 2: 8 calls → dayCount 50 (all allowed); 9th → dayCount 51 → blocked on daily
+    const H0 = Date.UTC(2026, 11, 21, 0);
+    const H1 = Date.UTC(2026, 11, 21, 1);
+    const H2 = Date.UTC(2026, 11, 21, 2);
+    const spy = vi.spyOn(Date, 'now');
+    const ip  = 'ip-17-daily-' + Math.random();
+
+    spy.mockReturnValue(H0);
+    for (let i = 0; i < 21; i++) await checkVisitorRateLimit(ip);
+
+    spy.mockReturnValue(H1);
+    for (let i = 0; i < 21; i++) await checkVisitorRateLimit(ip);
+
+    spy.mockReturnValue(H2);
+    for (let i = 0; i < 8; i++) {
+      expect((await checkVisitorRateLimit(ip)).allowed).toBe(true);
+    }
+    const blocked = await checkVisitorRateLimit(ip);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
+
+    spy.mockRestore();
+  });
+});
+
+describe('18 — checkVisitorRateLimit: in-memory hourly window resets', () => {
+  beforeEach(() => { _resetMemStoreForTest(); vi.unstubAllEnvs(); });
+
+  it('requests in the next UTC hour are allowed after the hourly limit is hit', async () => {
+    const H0 = Date.UTC(2026, 11, 21, 10);
+    const H1 = Date.UTC(2026, 11, 21, 11);
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(H0);
+    const ip  = 'ip-18-reset-' + Math.random();
+
+    for (let i = 0; i < 21; i++) await checkVisitorRateLimit(ip);
+    expect((await checkVisitorRateLimit(ip)).allowed).toBe(false);
+
+    spy.mockReturnValue(H1);
+    expect((await checkVisitorRateLimit(ip)).allowed).toBe(true);
+
+    spy.mockRestore();
+  });
+});
+
+describe('19 — checkVisitorRateLimit: in-memory IP isolation', () => {
+  beforeEach(() => { _resetMemStoreForTest(); vi.unstubAllEnvs(); });
+
+  it('exhausting one IP does not affect another IP', async () => {
+    const ipA = 'ip-19a-' + Math.random();
+    const ipB = 'ip-19b-' + Math.random();
+    for (let i = 0; i < 21; i++) await checkVisitorRateLimit(ipA);
+    expect((await checkVisitorRateLimit(ipA)).allowed).toBe(false);
+    expect((await checkVisitorRateLimit(ipB)).allowed).toBe(true);
+  });
+
+  it('null and undefined IP both map to the same unknown key', async () => {
+    for (let i = 0; i < 20; i++) await checkVisitorRateLimit(null);
+    expect((await checkVisitorRateLimit(undefined)).allowed).toBe(false);
+  });
+});
+
+describe('20 — checkVisitorRateLimit: Upstash allows within limits', () => {
+  beforeEach(() => { _resetMemStoreForTest(); stubUpstash(); });
+
+  it('returns allowed:true and store:upstash when pipeline counts are within limits', async () => {
+    global.fetch = vi.fn().mockResolvedValue(upstashPipelineResponse(1, 1));
+    const r = await checkVisitorRateLimit('1.2.3.4');
+    expect(r.allowed).toBe(true);
+    expect(r.store).toBe('upstash');
+    expect(r.retryAfterSeconds).toBe(0);
+  });
+
+  it('calls the Upstash pipeline endpoint with the correct URL and auth header', async () => {
+    global.fetch = vi.fn().mockResolvedValue(upstashPipelineResponse(1, 1));
+    await checkVisitorRateLimit('1.2.3.4');
+    const [url, init] = global.fetch.mock.calls[0];
+    expect(url).toBe('https://test.upstash.io/pipeline');
+    expect(init.headers.Authorization).toBe('Bearer test-token');
+  });
+
+  it('pipeline body includes INCR and EXPIRE commands for hour and day keys', async () => {
+    global.fetch = vi.fn().mockResolvedValue(upstashPipelineResponse(1, 1));
+    await checkVisitorRateLimit('1.2.3.4');
+    const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(body).toHaveLength(4);
+    expect(body[0][0]).toBe('INCR');
+    expect(body[1][0]).toBe('EXPIRE');
+    expect(body[2][0]).toBe('INCR');
+    expect(body[3][0]).toBe('EXPIRE');
+    expect(body[0][1]).toMatch(/:h:/);
+    expect(body[2][1]).toMatch(/:d:/);
+  });
+});
+
+describe('21 — checkVisitorRateLimit: Upstash hourly block', () => {
+  beforeEach(() => { _resetMemStoreForTest(); stubUpstash(); });
+
+  it('returns allowed:false when hourly count exceeds limit', async () => {
+    global.fetch = vi.fn().mockResolvedValue(upstashPipelineResponse(21, 21));
+    const r = await checkVisitorRateLimit('1.2.3.4');
+    expect(r.allowed).toBe(false);
+    expect(r.retryAfterSeconds).toBeGreaterThan(0);
+    expect(r.store).toBe('upstash');
+  });
+});
+
+describe('22 — checkVisitorRateLimit: Upstash daily block', () => {
+  beforeEach(() => { _resetMemStoreForTest(); stubUpstash(); });
+
+  it('returns allowed:false when daily count exceeds limit (hourly ok)', async () => {
+    global.fetch = vi.fn().mockResolvedValue(upstashPipelineResponse(1, 51));
+    const r = await checkVisitorRateLimit('1.2.3.4');
+    expect(r.allowed).toBe(false);
+    expect(r.retryAfterSeconds).toBeGreaterThan(0);
+    expect(r.store).toBe('upstash');
+  });
+});
+
+describe('23 — checkVisitorRateLimit: Upstash fail-open on network error', () => {
+  beforeEach(() => { _resetMemStoreForTest(); stubUpstash(); });
+
+  it('allows request and returns store:upstash when fetch throws', async () => {
+    global.fetch = vi.fn().mockRejectedValue(new Error('Network error'));
+    const r = await checkVisitorRateLimit('1.2.3.4');
+    expect(r.allowed).toBe(true);
+    expect(r.store).toBe('upstash');
+  });
+});
+
+describe('24 — checkVisitorRateLimit: Upstash fail-open on HTTP error', () => {
+  beforeEach(() => { _resetMemStoreForTest(); stubUpstash(); });
+
+  it('allows request when pipeline returns a non-OK status', async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+    const r = await checkVisitorRateLimit('1.2.3.4');
+    expect(r.allowed).toBe(true);
+    expect(r.store).toBe('upstash');
+  });
+
+  it('uses memory store when Upstash env vars are absent', async () => {
+    vi.unstubAllEnvs();
+    _resetMemStoreForTest();
+    const r = await checkVisitorRateLimit('1.2.3.4');
+    expect(r.store).toBe('memory');
+    expect(r.allowed).toBe(true);
+  });
+});
+
+describe('25 — checkVisitorRateLimit: 429 answer renders in the client', () => {
+  it('client shows 429 answer text as a normal assistant message', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        answer: "You've reached the question limit for now. Please try again later, or contact FieldCore directly.",
+        sources: [{ label: 'Contact FieldCore', href: '/contact' }],
+        chips: [],
+      }),
+    });
+
+    const { container } = render(<AskFieldCore />);
+    fireEvent.click(container.querySelector('.ask-launcher'));
+    const input = container.querySelector('#ask-fieldcore-input');
+    fireEvent.change(input, { target: { value: 'How does FieldCore work?' } });
+    await act(async () => { fireEvent.submit(container.querySelector('.ask-form')); });
+
+    await waitFor(() => {
+      const assistantMsgs = Array.from(container.querySelectorAll('.ask-msg-assistant'))
+        .map(el => el.textContent).join(' ');
+      expect(assistantMsgs).toContain("You've reached the question limit");
     });
   });
 });
