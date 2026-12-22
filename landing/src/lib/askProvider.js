@@ -9,7 +9,7 @@
 // 4. Set ASK_FIELDCORE_ENABLED=true in the production environment.
 //
 // Supported providers (checked in order):
-//   ANTHROPIC_API_KEY → Anthropic Messages API (claude-haiku-4-5-20251001)
+//   ANTHROPIC_API_KEY → Anthropic Messages API (claude-haiku-5-5)
 //   OPENAI_API_KEY    → OpenAI Chat Completions (gpt-4o-mini)
 //
 // All provider calls are server-side only. No provider secret is exposed
@@ -49,8 +49,8 @@ async function callAnthropic({ system, userMessage, history }) {
       'content-type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 512,
+      model: 'claude-haiku-5-5',
+      max_tokens: 1024,
       system,
       messages,
     }),
@@ -72,7 +72,7 @@ async function callOpenAI({ system, userMessage, history }) {
     },
     body: JSON.stringify({
       model: 'gpt-4o-mini',
-      max_tokens: 512,
+      max_tokens: 1024,
       messages: [
         { role: 'system', content: system },
         ...history,

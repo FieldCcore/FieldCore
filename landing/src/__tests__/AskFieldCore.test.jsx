@@ -591,6 +591,92 @@ describe('7d — Validator: individual detectors', () => {
     expect(detectPricingClaim('FieldCore is priced as enterprise infrastructure.')).toBe(false);
   });
 
+  // ── detectPricingClaim: truthful denials must pass (return false) ──────────
+
+  it('detectPricingClaim: false — "FieldCore has not published pricing"', () => {
+    expect(detectPricingClaim('FieldCore has not published pricing.')).toBe(false);
+  });
+
+  it('detectPricingClaim: false — "No pricing is publicly stated"', () => {
+    expect(detectPricingClaim('No pricing is publicly stated.')).toBe(false);
+  });
+
+  it('detectPricingClaim: false — "there is no public pricing tier"', () => {
+    expect(detectPricingClaim('There is no public pricing tier for FieldCore.')).toBe(false);
+  });
+
+  it('detectPricingClaim: false — "no dollar amounts, pricing tiers … publicly stated"', () => {
+    expect(
+      detectPricingClaim(
+        'No dollar amounts, pricing tiers, minimums, or per-evaluation pricing are publicly stated.',
+      ),
+    ).toBe(false);
+  });
+
+  it('detectPricingClaim: false — "does not publicly state pricing tier information"', () => {
+    expect(
+      detectPricingClaim('FieldCore does not publicly state pricing tier information.'),
+    ).toBe(false);
+  });
+
+  it('detectPricingClaim: false — "No pricing tier is publicly available"', () => {
+    expect(detectPricingClaim('No pricing tier is publicly available from FieldCore.')).toBe(false);
+  });
+
+  it("detectPricingClaim: false — \"hasn't published a pricing tier\"", () => {
+    expect(detectPricingClaim("FieldCore hasn't published a pricing tier.")).toBe(false);
+  });
+
+  // ── detectPricingClaim: affirmative pricing claims must fail (return true) ──
+
+  it('detectPricingClaim: true — "enterprise pricing tier starts at $10,000"', () => {
+    expect(
+      detectPricingClaim('The enterprise pricing tier starts at $10,000 per year.'),
+    ).toBe(true);
+  });
+
+  it('detectPricingClaim: true — "$499 per seat per month"', () => {
+    expect(detectPricingClaim('FieldCore charges $499 per seat per month.')).toBe(true);
+  });
+
+  it('detectPricingClaim: true — "free tier for small teams"', () => {
+    expect(detectPricingClaim('There is a free tier for small teams.')).toBe(true);
+  });
+
+  it('detectPricingClaim: true — "starter plan and enterprise plan"', () => {
+    expect(detectPricingClaim('FieldCore offers a starter plan and an enterprise plan.')).toBe(true);
+  });
+
+  it('detectPricingClaim: true — "5 USD per evaluation"', () => {
+    expect(detectPricingClaim('Rates are 5 USD per evaluation.')).toBe(true);
+  });
+
+  it('detectPricingClaim: true — "pricing tier for enterprise customers" (affirmative context)', () => {
+    expect(
+      detectPricingClaim('The pricing tier for enterprise customers depends on volume.'),
+    ).toBe(true);
+  });
+
+  it('detectPricingClaim: true — "Contact us for pricing tier details"', () => {
+    expect(detectPricingClaim('Contact us for pricing tier details to get started.')).toBe(true);
+  });
+
+  it('detectPricingClaim: true — denial + dollar figure = still fails (mixed case)', () => {
+    expect(
+      detectPricingClaim('No pricing tier is publicly stated, but costs $500 per month.'),
+    ).toBe(true);
+  });
+
+  it('detectPricingClaim: true — "pricing tier is based on evaluation volume" (no negation)', () => {
+    expect(
+      detectPricingClaim('FieldCore pricing tier is based on evaluation volume.'),
+    ).toBe(true);
+  });
+
+  it('detectPricingClaim: true — "free tier includes limited evaluations"', () => {
+    expect(detectPricingClaim('The free tier includes limited evaluations.')).toBe(true);
+  });
+
   it('detectInventedApi: true for a code block', () => {
     expect(detectInventedApi('Use: ```curl https://api.fieldcore.io```')).toBe(true);
   });

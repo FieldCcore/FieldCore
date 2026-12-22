@@ -82,10 +82,36 @@ function detectUnsupportedAssuranceClaim(text) {
 
 // ── Pricing validation ──────────────────────────────────────────────────────
 
+// Returns true when "pricing tier" appears within a denial context — meaning the
+// 70-char window before the phrase (and 50-char window after) contains a negation.
+// A dollar figure fires unconditionally before this check is ever reached.
+function isPricingTierInDenialContext(text) {
+  const lower = text.toLowerCase();
+  const idx = lower.indexOf('pricing tier');
+  if (idx === -1) return false;
+  const win = lower.slice(Math.max(0, idx - 70), idx + 50);
+  return (
+    /\bno\b/.test(win)
+    || /\bnot\b/.test(win)
+    || /\bdon'?t\b/.test(win)
+    || /\bdoesn'?t\b/.test(win)
+    || /\bisn'?t\b/.test(win)
+    || /\baren'?t\b/.test(win)
+    || /\bhasn'?t\b/.test(win)
+    || /\bhaven'?t\b/.test(win)
+    || /\bwon'?t\b/.test(win)
+  );
+}
+
 function detectPricingClaim(text) {
+  // Currency amounts always fail — a dollar figure leaks pricing even with a denial.
   if (/\$[\d,]+/.test(text)) return true;
+  // Explicit number + pricing unit (e.g. "5 per seat", "100 USD per month").
   if (/\d[\d,]*\s*(USD|dollar|per seat|per user|per month|per year|per evaluation|per call)/i.test(text)) return true;
-  if (/\b(starter plan|enterprise plan|free tier|paid tier|tier \d|pricing tier)/i.test(text)) return true;
+  // Named plan/tier keywords are inherently affirmative by nature.
+  if (/\b(starter plan|enterprise plan|free tier|paid tier|tier \d)\b/i.test(text)) return true;
+  // "pricing tier" only fails in an affirmative context; truthful denials are allowed.
+  if (/\bpricing tier/i.test(text) && !isPricingTierInDenialContext(text)) return true;
   return false;
 }
 
