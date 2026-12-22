@@ -50,10 +50,10 @@ export default function Footer() {
             </div>
 
             <div className="footer-col">
-              <div className="footer-col-title">Trust &amp; Legal</div>
+              <div className="footer-col-title">Legal</div>
               <div className="footer-links">
                 <Link href="/security-trust">Security &amp; Trust</Link>
-                <Link href="/trust">Trust &amp; Legal hub</Link>
+                <Link href="/trust">Legal hub</Link>
                 <Link href="/ai-data-use">AI &amp; Data Use</Link>
                 <Link href="/acceptable-use">Acceptable Use</Link>
                 <Link href="/security-reporting">Security Reporting</Link>

@@ -4,15 +4,15 @@ import FieldCoreGlyph from '@/components/FieldCoreGlyph';
 import { ASSURANCE_STATUS_ITEMS } from '@/data/assuranceData';
 
 export const metadata = {
-  title: 'Trust & Legal | FieldCore — Authorization Infrastructure',
+  title: 'Legal | FieldCore — Authorization Infrastructure',
   description: 'Trust and legal resources for FieldCore. Security posture, privacy, acceptable use, AI data use, and security reporting.',
   openGraph: {
-    title: 'Trust & Legal | FieldCore — Authorization Infrastructure',
+    title: 'Legal | FieldCore — Authorization Infrastructure',
     description: 'Security posture, privacy, acceptable use, AI and data use, and security reporting for FieldCore.',
   },
   twitter: {
     card: 'summary',
-    title: 'Trust & Legal | FieldCore — Authorization Infrastructure',
+    title: 'Legal | FieldCore — Authorization Infrastructure',
   },
 };
 
@@ -51,7 +51,7 @@ export default function TrustPage() {
       {/* ── Hero ─────────────────────────────────────────────────────── */}
       <section className="mkt-hero">
         <div className="mkt-hero-bg-lines" aria-hidden="true" />
-        <div className="mkt-hero-eyebrow">Trust &amp; Legal</div>
+        <div className="mkt-hero-eyebrow">Legal</div>
         <h1 className="mkt-hero-title">
           Trust resources for<br />
           <em>institutional buyers.</em>

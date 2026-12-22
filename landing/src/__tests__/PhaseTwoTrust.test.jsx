@@ -68,9 +68,9 @@ describe('/trust — renders correctly', () => {
     expect(() => render(<TrustPage />)).not.toThrow();
   });
 
-  it('renders the "Trust & Legal" eyebrow', () => {
+  it('renders the "Legal" eyebrow', () => {
     const { container } = render(<TrustPage />);
-    expect(container.textContent).toContain('Trust & Legal');
+    expect(container.textContent).toContain('Legal');
   });
 
   it('renders the hero headline fragment', () => {
