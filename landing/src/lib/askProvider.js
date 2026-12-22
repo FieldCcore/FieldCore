@@ -41,7 +41,7 @@ async function callAnthropic({ system, userMessage, history }) {
     ...history,
     { role: 'user', content: userMessage },
   ];
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const requestInit = {
     method: 'POST',
     headers: {
       'x-api-key': process.env.ANTHROPIC_API_KEY,
@@ -54,13 +54,25 @@ async function callAnthropic({ system, userMessage, history }) {
       system,
       messages,
     }),
-  });
+  };
+  const res = await fetch('https://api.anthropic.com/v1/messages', requestInit);
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Anthropic ${res.status}`);
   }
   const data = await res.json();
-  return data.content?.[0]?.text ?? '';
+  const reply = data.content?.[0]?.text ?? '';
+  if (reply.trim()) return reply;
+
+  // Empty reply — wait 300 ms and retry once with the identical request.
+  await new Promise(r => setTimeout(r, 300));
+  const res2 = await fetch('https://api.anthropic.com/v1/messages', requestInit);
+  if (!res2.ok) {
+    const text = await res2.text().catch(() => '');
+    throw new Error(`Anthropic ${res2.status}`);
+  }
+  const data2 = await res2.json();
+  return data2.content?.[0]?.text ?? '';
 }
 
 async function callOpenAI({ system, userMessage, history }) {

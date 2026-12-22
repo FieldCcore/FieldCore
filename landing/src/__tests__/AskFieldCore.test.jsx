@@ -103,6 +103,7 @@ import {
 } from '@/lib/askValidator';
 import { checkRateLimit, MAX_INPUT_LENGTH } from '@/lib/askRateLimit';
 import { ASSURANCE_STATUS_ITEMS } from '@/data/assuranceData';
+import { callProvider } from '@/lib/askProvider';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. Flag OFF / no provider — launcher must not render
@@ -944,6 +945,64 @@ describe('14 — No instruction-text leaks', () => {
     expect(corpus).not.toContain('Do NOT');
     expect(corpus).not.toContain('PUBLIC-SAFE');
     expect(corpus).not.toContain('OWNER DECISION');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 15. callProvider (Anthropic): empty-reply retry
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('15 — callProvider (Anthropic): empty-reply retry', () => {
+  beforeEach(() => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'sk-test-key');
+    vi.stubEnv('OPENAI_API_KEY', '');
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('empty then valid reply → returns valid reply; exactly 2 fetch calls', async () => {
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: '' }] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: 'FieldCore evaluates authorization.' }] }) });
+
+    const p = callProvider({ system: 'sys', userMessage: 'q', history: [] });
+    await vi.runAllTimersAsync();
+    expect(await p).toBe('FieldCore evaluates authorization.');
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('empty twice → returns empty string (existing behavior); exactly 2 fetch calls', async () => {
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: '' }] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: '' }] }) });
+
+    const p = callProvider({ system: 'sys', userMessage: 'q', history: [] });
+    await vi.runAllTimersAsync();
+    expect(await p).toBe('');
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('valid reply first → returned as-is; exactly 1 fetch call', async () => {
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: 'FieldCore evaluates.' }] }) });
+
+    const result = await callProvider({ system: 'sys', userMessage: 'q', history: [] });
+    expect(result).toBe('FieldCore evaluates.');
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('whitespace-only then valid reply → returns valid reply; exactly 2 fetch calls', async () => {
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: '   ' }] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: 'FieldCore evaluates.' }] }) });
+
+    const p = callProvider({ system: 'sys', userMessage: 'q', history: [] });
+    await vi.runAllTimersAsync();
+    expect(await p).toBe('FieldCore evaluates.');
+    expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 });
 
