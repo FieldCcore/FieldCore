@@ -10635,6 +10635,9 @@ footer.site-footer { background: var(--n); padding: 80px 6% 48px; border-top: 1p
 .ask-source-link:hover  { color: var(--n); border-color: var(--sd2); }
 .ask-source-link:focus-visible { outline: 2px solid var(--sd); outline-offset: 2px; }
 
+/* ── Make an inquiry CTA button ──────────────────────────────────────────── */
+.ask-cta-btn { font-size: .78rem; padding: 7px 14px; margin-top: 4px; }
+
 /* ── Follow-up chips ─────────────────────────────────────────────────────── */
 .ask-chips {
   display: flex;

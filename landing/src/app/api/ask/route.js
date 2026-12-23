@@ -81,6 +81,18 @@ function getSystemPrompt() {
   return _systemPrompt;
 }
 
+// Verbatim text from the ## COMMERCIAL MODEL / PRICING corpus section.
+// Used to rescue pricing-question fallbacks so the visitor always gets a
+// grounded answer instead of the generic "not enough information" phrase.
+const PRICING_KB_TEXT =
+  "FieldCore does not publish pricing. Every engagement is scoped to the institution's " +
+  "authorization use case and set out in an agreement. FieldCore does not provide estimates " +
+  "or ballpark figures outside of a scoped conversation. To discuss your use case, contact FieldCore.";
+
+function isPricingQuestion(text) {
+  return /\b(price|pricing|costs?|how much|ballpark|quote|estimate|budget|fees?|rates?|charges?|per user|per seat|contract value)\b/i.test(text);
+}
+
 function getClientIp(request) {
   return (
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
@@ -288,13 +300,25 @@ export async function POST(request) {
     ? `No need to share client details here — in general terms, ${rawParsedAnswer.charAt(0).toLowerCase()}${rawParsedAnswer.slice(1)}`
     : rawParsedAnswer;
 
+  const isPricingQ = isPricingQuestion(sanitized);
+
   const validation = validateAnswer(finalAnswer);
   if (!validation.valid) {
     console.warn('[Ask About FieldCore] Validation failed:', validation.reason);
+    if (isPricingQ) {
+      return NextResponse.json({
+        answer: PRICING_KB_TEXT,
+        sources: [{ label: 'Contact FieldCore', href: '/contact' }],
+        chips: STARTER_CHIPS.slice(0, 3),
+        replyType: 'substantive',
+        cta: { label: 'Make an inquiry', href: '/contact' },
+      });
+    }
     return NextResponse.json({
       answer: FALLBACK_ANSWER,
       sources: FALLBACK_SOURCES,
       chips: STARTER_CHIPS.slice(0, 3),
+      cta: { label: 'Make an inquiry', href: '/contact' },
     });
   }
 
@@ -312,5 +336,17 @@ export async function POST(request) {
   const asked = extractAskedFromHistory(history, sanitized);
   const chips = selectChips(signal, asked, false, 3);
 
-  return NextResponse.json({ answer: finalAnswer, sources: sanitizeSources(sources), chips, replyType: 'substantive' });
+  // Pricing rescue: replace generic fallback with approved KB text for pricing questions.
+  let responseAnswer = finalAnswer;
+  let responseSources = sanitizeSources(sources);
+  if (isPricingQ && finalAnswer === FALLBACK_ANSWER) {
+    responseAnswer = PRICING_KB_TEXT;
+    responseSources = [{ label: 'Contact FieldCore', href: '/contact' }];
+  }
+
+  // CTA: attach on pricing questions or when the final answer is the generic fallback.
+  const needsCta = isPricingQ || responseAnswer === FALLBACK_ANSWER;
+  const response = { answer: responseAnswer, sources: responseSources, chips, replyType: 'substantive' };
+  if (needsCta) response.cta = { label: 'Make an inquiry', href: '/contact' };
+  return NextResponse.json(response);
 }

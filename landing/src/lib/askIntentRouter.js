@@ -91,7 +91,7 @@ const DOMAIN_TERMS = [
   'verification', 'verify', 'verified', 'evaluate', 'evaluation', 'evaluates',
   'implementation', 'implement', 'integrate', 'integration',
   'security', 'trust', 'assurance', 'compliance', 'audit',
-  'pricing', 'commercial',
+  'pricing', 'price', 'cost', 'fee', 'budget', 'quote', 'charge', 'commercial',
   'developer', 'developers', 'platform',
   'banking', 'healthcare', 'clinical', 'legal',
   'finance', 'financial', 'enterprise', 'institution', 'institutional',

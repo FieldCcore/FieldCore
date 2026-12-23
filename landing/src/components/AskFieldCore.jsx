@@ -1,5 +1,6 @@
 'use client';
 import { useState, useRef, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import FieldCoreGlyph from '@/components/FieldCoreGlyph';
 import { THINKING_MIN_MS, THINKING_MIN_SHORT_MS, REVEAL_MAX_MS, REVEAL_MS_PER_WORD } from '@/lib/askPacingConfig';
 
@@ -100,6 +101,7 @@ export default function AskFieldCore() {
           sources: d.sources ?? [],
           chips: d.chips ?? [],
           replyType: d.replyType ?? 'substantive',
+          cta: d.cta ?? null,
         };
       } else {
         responseData = {
@@ -107,6 +109,7 @@ export default function AskFieldCore() {
           sources: d.sources ?? [],
           chips: [],
           replyType: 'substantive',
+          cta: null,
         };
       }
     } catch {
@@ -131,8 +134,8 @@ export default function AskFieldCore() {
 
     setIsThinking(false);
 
-    const { answer, sources, chips } = responseData;
-    setMessages(prev => [...prev, { role: 'assistant', content: answer, sources, chips }]);
+    const { answer, sources, chips, cta } = responseData;
+    setMessages(prev => [...prev, { role: 'assistant', content: answer, sources, chips, cta }]);
 
     // Word-by-word reveal (skipped when prefers-reduced-motion or very short answers)
     const reducedMotion =
@@ -266,6 +269,11 @@ export default function AskFieldCore() {
                         </a>
                       ))}
                     </div>
+                  )}
+                  {msg.cta && !isRevealingThis && (
+                    <Link href={msg.cta.href} className="btn btn-sand ask-cta-btn">
+                      {msg.cta.label}&nbsp;→
+                    </Link>
                   )}
                   {/* Follow-up chips — only after the last assistant turn, not while thinking or revealing */}
                   {msg.role === 'assistant'

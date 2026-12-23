@@ -1277,3 +1277,116 @@ describe('25 — checkVisitorRateLimit: 429 answer renders in the client', () =>
     });
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 26. CTA button — client rendering (test 6)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PRICING_KB_TEXT_CLIENT =
+  "FieldCore does not publish pricing. Every engagement is scoped to the institution's " +
+  "authorization use case and set out in an agreement. FieldCore does not provide estimates " +
+  "or ballpark figures outside of a scoped conversation. To discuss your use case, contact FieldCore.";
+
+describe('26 — CTA button renders when cta is present; absent when not', () => {
+  it('renders a link with label "Make an inquiry", arrow →, href "/contact" when cta is present', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        answer: PRICING_KB_TEXT_CLIENT,
+        sources: [{ label: 'Contact FieldCore', href: '/contact' }],
+        chips: [],
+        cta: { label: 'Make an inquiry', href: '/contact' },
+      }),
+    });
+
+    const { container } = render(<AskFieldCore />);
+    fireEvent.click(container.querySelector('.ask-launcher'));
+    const input = container.querySelector('#ask-fieldcore-input');
+    fireEvent.change(input, { target: { value: 'How much does it cost?' } });
+    await act(async () => { fireEvent.submit(container.querySelector('.ask-form')); });
+
+    await waitFor(() => {
+      const ctaLink = container.querySelector('.ask-cta-btn');
+      expect(ctaLink).toBeInTheDocument();
+      expect(ctaLink.textContent).toContain('Make an inquiry');
+      expect(ctaLink.textContent).toContain('→');
+      expect(ctaLink.getAttribute('href')).toBe('/contact');
+    }, { timeout: 3000 });
+  });
+
+  it('no cta button rendered when response has no cta field', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        answer: 'FieldCore is authorization infrastructure.',
+        sources: [{ label: 'Platform', href: '/platform' }],
+        chips: [],
+      }),
+    });
+
+    const { container } = render(<AskFieldCore />);
+    fireEvent.click(container.querySelector('.ask-launcher'));
+    const input = container.querySelector('#ask-fieldcore-input');
+    fireEvent.change(input, { target: { value: 'What does FieldCore do?' } });
+    await act(async () => { fireEvent.submit(container.querySelector('.ask-form')); });
+
+    await waitFor(() => {
+      expect(container.querySelector('.ask-cta-btn')).not.toBeInTheDocument();
+    });
+  });
+
+  it('cta button has btn and btn-sand classes', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        answer: PRICING_KB_TEXT_CLIENT,
+        sources: [],
+        chips: [],
+        cta: { label: 'Make an inquiry', href: '/contact' },
+      }),
+    });
+
+    const { container } = render(<AskFieldCore />);
+    fireEvent.click(container.querySelector('.ask-launcher'));
+    const input = container.querySelector('#ask-fieldcore-input');
+    fireEvent.change(input, { target: { value: 'How much does it cost?' } });
+    await act(async () => { fireEvent.submit(container.querySelector('.ask-form')); });
+
+    await waitFor(() => {
+      const ctaLink = container.querySelector('.ask-cta-btn');
+      expect(ctaLink).toBeInTheDocument();
+      expect(ctaLink.classList.contains('btn')).toBe(true);
+      expect(ctaLink.classList.contains('btn-sand')).toBe(true);
+    }, { timeout: 3000 });
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 27. CTA pricing answers: rendered text contains no digits or currency (test 7)
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('27 — Pricing answers rendered in chat contain no digits or currency', () => {
+  it('pricing KB text answer has no digits or currency symbols in the DOM', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        answer: PRICING_KB_TEXT_CLIENT,
+        sources: [{ label: 'Contact FieldCore', href: '/contact' }],
+        chips: [],
+        cta: { label: 'Make an inquiry', href: '/contact' },
+      }),
+    });
+
+    const { container } = render(<AskFieldCore />);
+    fireEvent.click(container.querySelector('.ask-launcher'));
+    const input = container.querySelector('#ask-fieldcore-input');
+    fireEvent.change(input, { target: { value: 'How much does it cost?' } });
+    await act(async () => { fireEvent.submit(container.querySelector('.ask-form')); });
+
+    await waitFor(() => {
+      const assistantMsg = Array.from(container.querySelectorAll('.ask-msg-assistant .ask-msg-text'))
+        .map(el => el.textContent).join(' ');
+      expect(assistantMsg).not.toMatch(/[\d$€£¥₹]/);
+    });
+  });
+});
