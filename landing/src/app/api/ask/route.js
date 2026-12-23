@@ -128,7 +128,7 @@ const APPROVED_HREFS = new Set([
   '/platform', '/ai-data-use', '/security-trust', '/developers',
   '/implementation', '/solutions', '/solutions/banking-wealth',
   '/solutions/healthcare', '/solutions/legal-corporate',
-  '/solutions/critical-operations', '/pricing', '/contact', '/faq', '/about',
+  '/solutions/critical-operations', '/contact', '/faq', '/about',
   '/trust', '/security-reporting',
 ]);
 

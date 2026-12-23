@@ -144,7 +144,7 @@ Critical Operations: Authorization for high-consequence operational actions gove
 
 ## COMMERCIAL MODEL / PRICING
 
-FieldCore is designed as enterprise authorization infrastructure rather than generic per-seat software. Commercial terms are shaped around the authorization use case being introduced, institutional scope, evaluation activity, implementation requirements, and operating requirements. No dollar amounts, tiers, minimums, or per-evaluation pricing are publicly stated. For pricing specifics, contact FieldCore.
+FieldCore does not publish pricing. Every engagement is scoped to the institution's authorization use case and set out in an agreement. FieldCore does not provide estimates or ballpark figures outside of a scoped conversation. To discuss your use case, contact FieldCore.
 
 ## DEVELOPER AND API ACCESS
 
@@ -185,7 +185,7 @@ ${buildSupplementalSection()}
 • Legal & Corporate → /solutions/legal-corporate
 • Critical Operations → /solutions/critical-operations
 • All solutions → /solutions
-• Pricing, commercial model → /pricing
+• Pricing, commercial terms → /contact
 • Contact / discuss use case → /contact
 • Frequently asked questions → /faq
 `.trim();

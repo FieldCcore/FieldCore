@@ -212,7 +212,7 @@ describe('4 — Mock responses are grounded in corpus content', () => {
       '/platform', '/ai-data-use', '/security-trust', '/developers',
       '/implementation', '/solutions', '/solutions/banking-wealth',
       '/solutions/healthcare', '/solutions/legal-corporate',
-      '/solutions/critical-operations', '/pricing', '/contact', '/faq',
+      '/solutions/critical-operations', '/contact', '/faq',
       '/about', '/trust', '/security-reporting',
     ]);
     const raw = await callMockProvider({ userMessage: 'What does FieldCore actually do?' });

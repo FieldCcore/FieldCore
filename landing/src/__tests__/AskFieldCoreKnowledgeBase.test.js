@@ -16,6 +16,7 @@ import { describe, it, expect } from 'vitest';
 import { SUPPLEMENTAL_KNOWLEDGE } from '@/lib/askSupplementalKnowledge';
 import { buildCorpus, validateSupplementalEntry } from '@/lib/askCorpus';
 import { validateAnswer } from '@/lib/askValidator';
+import { callMockProvider } from '@/lib/askProviderMock';
 
 const EXPECTED_IDS = [
   'kb-glossary',
@@ -396,5 +397,66 @@ describe('8 — No instruction text in corpus', () => {
       // IDs use kebab-case with kb- prefix — must not appear verbatim in corpus text
       expect(corpus).not.toContain(`"${entry.id}"`);
     }
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 9 — Pricing answers direct to contact only; no pricing/commercial page refs
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('9 — Pricing answers direct to contact only', () => {
+  const corpus = buildCorpus();
+
+  it('corpus contains no "pricing page" phrase', () => {
+    expect(corpus.toLowerCase()).not.toContain('pricing page');
+  });
+
+  it('corpus contains no "commercial model page" phrase', () => {
+    expect(corpus.toLowerCase()).not.toContain('commercial model page');
+  });
+
+  it('APPROVED SOURCE LINKS section does not reference a /pricing path', () => {
+    expect(corpus).not.toMatch(/→\s*\/pricing\b/);
+  });
+
+  it('APPROVED SOURCE LINKS section does not reference a /commercial path', () => {
+    expect(corpus).not.toMatch(/→\s*\/commercial\b/);
+  });
+
+  it('pricing source link in corpus directs to /contact', () => {
+    expect(corpus).toContain('Pricing, commercial terms → /contact');
+  });
+
+  it('no supplemental KB entry links to a path containing "pricing" or "commercial"', () => {
+    for (const entry of SUPPLEMENTAL_KNOWLEDGE) {
+      expect(entry.link ?? '').not.toMatch(/\/pricing|\/commercial/i);
+    }
+  });
+
+  it('pricing section text contains no digits', () => {
+    const start = corpus.indexOf('## COMMERCIAL MODEL / PRICING');
+    const end   = corpus.indexOf('\n## ', start + 1);
+    const section = corpus.slice(start, end === -1 ? undefined : end);
+    expect(section).not.toMatch(/\d/);
+  });
+
+  it('pricing section text contains no currency symbols', () => {
+    const start = corpus.indexOf('## COMMERCIAL MODEL / PRICING');
+    const end   = corpus.indexOf('\n## ', start + 1);
+    const section = corpus.slice(start, end === -1 ? undefined : end);
+    expect(section).not.toMatch(/[$€£¥₹]/);
+  });
+
+  it('mock provider returns only /contact source for pricing question', async () => {
+    const raw = await callMockProvider({ userMessage: 'How is FieldCore priced?' });
+    const { sources } = JSON.parse(raw);
+    expect(sources.every(s => s.href === '/contact')).toBe(true);
+    expect(sources.some(s => s.href === '/pricing')).toBe(false);
+  });
+
+  it('mock provider pricing source has label "Discuss your authorization use case"', async () => {
+    const raw = await callMockProvider({ userMessage: 'How is FieldCore priced?' });
+    const { sources } = JSON.parse(raw);
+    expect(sources.some(s => s.label === 'Discuss your authorization use case')).toBe(true);
   });
 });

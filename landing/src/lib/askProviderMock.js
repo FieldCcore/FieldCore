@@ -95,7 +95,7 @@ const FAQ_SOURCES = {
   'faq-07': [{ label: 'Platform', href: '/platform' }],
   'faq-08': [{ label: 'Platform', href: '/platform' }],
   'faq-09': [{ label: 'Implementation', href: '/implementation' }, { label: 'Contact FieldCore', href: '/contact' }],
-  'faq-10': [{ label: 'Pricing', href: '/pricing' }, { label: 'Contact FieldCore', href: '/contact' }],
+  'faq-10': [{ label: 'Discuss your authorization use case', href: '/contact' }],
   'faq-11': [{ label: 'Developers', href: '/developers' }, { label: 'Contact FieldCore', href: '/contact' }],
   'faq-12': [{ label: 'Security & Trust', href: '/security-trust' }],
 };
