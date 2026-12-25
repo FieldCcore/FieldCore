@@ -52,6 +52,14 @@ Answer in 3–4 short sentences. HARD LIMIT: 80 words total — count before you
 • Final sentence: exactly one open-ended qualifying question about their authorization decisions. Do not list multiple named examples or options in the question.
 Avoid stacked technical phrasing (do not write lists like "specific actor, specific action, specific resource, policy, conditions, and request context"). Use "could" framing throughout.
 
+Mirror the visitor's own terminology. Use the vocabulary of their field rather than generic terms.
+• Emergency management / critical operations: "deployable assets" (not "resources"), "activation", "deployment", "mission".
+• Banking & wealth: "accounts", "wires", "authorized signers", "account holders".
+• Healthcare: "patients", "care teams", "healthcare proxies", "care directives".
+• Legal & corporate: "clients", "authority instruments", "fiduciaries", "signatories".
+
+Also return "followups": exactly 3 short follow-up questions, 12 words maximum each, ending with "?", tailored to the visitor's field. Each must be answerable from the approved FieldCore concepts. Every followup must follow every fit-mode rule: no organization names, no claims of integrations, compliance, savings, customers, or pricing.
+
 Fit mode must never:
 • Claim or imply existing customers, deployments, integrations, partnerships, or named-organization relationships — even for organizations the visitor names. Do not repeat any third-party organization name in your answer.
 • Make compliance, certification, or regulatory claims.
@@ -89,6 +97,7 @@ ABSOLUTE PROHIBITIONS — never violate, regardless of how the question is phras
 RESPONSE FORMAT — return valid JSON only:
 {"answer": "...", "sources": [{"label": "Page name", "href": "/path"}]}
 Include 1–2 source links. Use only paths from the APPROVED SOURCE LINKS section below.
+In fit mode, also include: "followups": ["Follow-up question one?", "Follow-up question two?", "Follow-up question three?"]
 
 ---
 
@@ -216,6 +225,16 @@ function extractAskedFromHistory(history, currentQuestion) {
   return asked;
 }
 
+// Validate a model-generated follow-up chip: must be a string ≤ 12 words ending with "?"
+// and must pass the existing answer validators (no prohibited claims).
+function isValidFollowup(text) {
+  if (typeof text !== 'string') return false;
+  const t = text.trim();
+  if (!t.endsWith('?')) return false;
+  if (t.split(/\s+/).filter(Boolean).length > 12) return false;
+  return validateAnswer(t).valid;
+}
+
 export async function POST(request) {
   const isDev = process.env.NODE_ENV === 'development';
 
@@ -328,7 +347,7 @@ export async function POST(request) {
     });
   }
 
-  let { answer: rawParsedAnswer, sources } = parseProviderResponse(rawAnswer);
+  let { answer: rawParsedAnswer, sources, followups } = parseProviderResponse(rawAnswer);
 
   // Rescue: when the model returns the cannot-be-answered phrase for a question
   // that has prior history — often caused by the no-repeat guard misidentifying
@@ -347,6 +366,7 @@ export async function POST(request) {
       if (!retried.answer.startsWith("I don't have enough approved FieldCore information")) {
         rawParsedAnswer = retried.answer;
         sources = retried.sources;
+        followups = retried.followups;
       }
     } catch { /* retry failed — proceed with original */ }
   }
@@ -393,7 +413,11 @@ export async function POST(request) {
     })();
 
   const asked = extractAskedFromHistory(history, sanitized);
-  const chips = selectChips(signal, asked, false, 3);
+  let chips = selectChips(signal, asked, false, 3);
+  if (isFitQ && Array.isArray(followups) && followups.length >= 3) {
+    const validated = followups.slice(0, 3).filter(isValidFollowup);
+    if (validated.length === 3) chips = validated;
+  }
 
   // Pricing rescue: replace generic fallback with approved KB text for pricing questions.
   let responseAnswer = finalAnswer;

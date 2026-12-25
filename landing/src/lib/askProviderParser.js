@@ -4,7 +4,7 @@
 // Handles Markdown code-fence wrappers (```json … ```) that some models
 // emit despite being instructed to return plain JSON.
 //
-// Returns { answer: string, sources: Array } on success.
+// Returns { answer: string, sources: Array, followups?: string[] } on success.
 // Returns { answer: FALLBACK_ANSWER, sources: FALLBACK_SOURCES } on any
 // parsing or shape failure. NEVER returns raw model text as the answer.
 
@@ -52,10 +52,12 @@ function tryParse(s) {
   try {
     const parsed = JSON.parse(s);
     if (parsed && typeof parsed.answer === 'string' && parsed.answer.trim()) {
-      return {
+      const result = {
         answer:  parsed.answer.trim(),
         sources: Array.isArray(parsed.sources) ? parsed.sources : [],
       };
+      if (Array.isArray(parsed.followups)) result.followups = parsed.followups;
+      return result;
     }
   } catch { /* fall through */ }
   return null;

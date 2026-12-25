@@ -1,5 +1,6 @@
 /**
- * Ask FieldCore — Fit mode: validator additions, route CTA, deduplication.
+ * Ask FieldCore — Fit mode: validator additions, route CTA, deduplication,
+ * and contextual follow-up chips from model-generated followups.
  *
  * Covers:
  *  A. detectSavingsClaim    — 6 must-fail, 6 must-pass
@@ -8,6 +9,7 @@
  *  D. Route: non-fit substantive answer → no cta
  *  E. Route: fallback → new text, cta present
  *  F. Client: deduplicate /contact source when cta.href is /contact
+ *  G. Route: contextual follow-up chips from model-generated followups
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
@@ -282,5 +284,108 @@ describe('E — Fallback → new text, cta present, no duplicate /contact source
     // Verify dedup logic: sources filtered by cta href would leave 0 contact links from sources
     const deduped = data.sources.filter(s => s.href !== data.cta?.href);
     expect(deduped.length).toBe(0);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// G — Contextual follow-up chips from model-generated followups
+// ─────────────────────────────────────────────────────────────────────────────
+
+function providerJsonWithFollowups(answer, sources, followups) {
+  return JSON.stringify({ answer, sources, followups });
+}
+
+const VALID_FOLLOWUPS = [
+  'Which deployable assets require authority verification?',
+  'What happens after FieldCore returns Review required?',
+  'How is the authority record preserved?',
+];
+
+describe('G — Contextual chips: fit answer with 3 valid followups → those chips returned', () => {
+  it('returns model followups as chips when all 3 are valid', async () => {
+    vi.mocked(callProvider).mockResolvedValue(
+      providerJsonWithFollowups(FIT_ANSWER, [{ label: 'Platform', href: '/platform' }], VALID_FOLLOWUPS),
+    );
+    const res = await POST(makeRequest({
+      question: 'How would FieldCore fit into our emergency management firm?',
+    }));
+    const data = await res.json();
+    expect(data.chips).toEqual(VALID_FOLLOWUPS);
+  });
+});
+
+describe('G — Contextual chips: one invalid followup → general chips used', () => {
+  it('falls back to general chips when one followup is too long', async () => {
+    const tooLong = 'What is the difference between authorized and not authorized in this specific context here?';
+    vi.mocked(callProvider).mockResolvedValue(
+      providerJsonWithFollowups(FIT_ANSWER, [{ label: 'Platform', href: '/platform' }], [
+        VALID_FOLLOWUPS[0],
+        tooLong,
+        VALID_FOLLOWUPS[2],
+      ]),
+    );
+    const res = await POST(makeRequest({
+      question: 'How would FieldCore fit into our emergency management firm?',
+    }));
+    const data = await res.json();
+    // Should NOT use the model's followups since one is invalid
+    expect(data.chips).not.toContain(tooLong);
+    expect(data.chips.length).toBeGreaterThan(0);
+  });
+
+  it('falls back to general chips when one followup does not end with "?"', async () => {
+    vi.mocked(callProvider).mockResolvedValue(
+      providerJsonWithFollowups(FIT_ANSWER, [{ label: 'Platform', href: '/platform' }], [
+        VALID_FOLLOWUPS[0],
+        'This is not a question',
+        VALID_FOLLOWUPS[2],
+      ]),
+    );
+    const res = await POST(makeRequest({
+      question: 'How would FieldCore fit into our emergency management firm?',
+    }));
+    const data = await res.json();
+    expect(data.chips).not.toContain('This is not a question');
+    expect(data.chips.length).toBeGreaterThan(0);
+  });
+});
+
+describe('G — Contextual chips: malformed followups → general chips, answer still shown', () => {
+  it('followups is a string → general chips, answer intact', async () => {
+    vi.mocked(callProvider).mockResolvedValue(
+      providerJsonWithFollowups(FIT_ANSWER, [{ label: 'Platform', href: '/platform' }], 'not an array'),
+    );
+    const res = await POST(makeRequest({
+      question: 'How would FieldCore fit into our emergency management firm?',
+    }));
+    const data = await res.json();
+    expect(data.answer).toBe(FIT_ANSWER);
+    expect(data.chips.length).toBeGreaterThan(0);
+  });
+
+  it('followups absent → general chips, answer intact', async () => {
+    vi.mocked(callProvider).mockResolvedValue(providerJson(FIT_ANSWER, [{ label: 'Platform', href: '/platform' }]));
+    const res = await POST(makeRequest({
+      question: 'How would FieldCore fit into our emergency management firm?',
+    }));
+    const data = await res.json();
+    expect(data.answer).toBe(FIT_ANSWER);
+    expect(data.chips.length).toBeGreaterThan(0);
+  });
+});
+
+describe('G — Contextual chips: non-fit answer → general chips (not model followups)', () => {
+  it('"What does FieldCore do?" → model followups are ignored even if present', async () => {
+    vi.mocked(callProvider).mockResolvedValue(
+      providerJsonWithFollowups(
+        'FieldCore is authorization infrastructure for consequential institutional actions.',
+        [{ label: 'Platform', href: '/platform' }],
+        VALID_FOLLOWUPS,
+      ),
+    );
+    const res = await POST(makeRequest({ question: 'What does FieldCore do?' }));
+    const data = await res.json();
+    // Non-fit: general chips, not the model's fit-mode followups
+    expect(data.chips).not.toEqual(VALID_FOLLOWUPS);
   });
 });

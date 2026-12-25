@@ -12,6 +12,7 @@
  *  8. Shape check: missing or null answer field → fallback
  *  9. Shape check: empty or whitespace-only answer string → fallback
  * 10. Sources not an array → defaults to []
+ * 11. followups field handling: present/absent/malformed
  */
 
 import { describe, it, expect } from 'vitest';
@@ -283,5 +284,44 @@ describe('10 — Sources not an array defaults to empty array', () => {
   it('returns [] when sources is null', () => {
     const result = parseProviderResponse(JSON.stringify({ answer: 'Good answer.', sources: null }));
     expect(result.sources).toEqual([]);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 11 — followups field handling
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('11 — followups field handling', () => {
+  it('extracts followups when present and an array of strings', () => {
+    const followups = ['What is a decision record?', 'Who holds the authority?', 'What comes next?'];
+    const raw = JSON.stringify({ answer: 'Good answer.', sources: [], followups });
+    const result = parseProviderResponse(raw);
+    expect(result.followups).toEqual(followups);
+  });
+
+  it('followups absent → result has no followups property', () => {
+    const raw = JSON.stringify({ answer: 'Good answer.', sources: [] });
+    const result = parseProviderResponse(raw);
+    expect(result.followups).toBeUndefined();
+  });
+
+  it('followups is a string (malformed) → still extracts answer, followups absent', () => {
+    const raw = JSON.stringify({ answer: 'Good answer.', sources: [], followups: 'not an array' });
+    const result = parseProviderResponse(raw);
+    expect(result.answer).toBe('Good answer.');
+    expect(result.followups).toBeUndefined();
+  });
+
+  it('followups is null (malformed) → still extracts answer, followups absent', () => {
+    const raw = JSON.stringify({ answer: 'Good answer.', sources: [], followups: null });
+    const result = parseProviderResponse(raw);
+    expect(result.answer).toBe('Good answer.');
+    expect(result.followups).toBeUndefined();
+  });
+
+  it('followups is a mixed array → still passes through; server validates per-item', () => {
+    const raw = JSON.stringify({ answer: 'Good answer.', sources: [], followups: ['Valid?', 42, null] });
+    const result = parseProviderResponse(raw);
+    expect(result.followups).toEqual(['Valid?', 42, null]);
   });
 });
