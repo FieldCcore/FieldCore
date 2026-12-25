@@ -967,8 +967,8 @@ describe('15 — callProvider (Anthropic): empty-reply retry', () => {
 
   it('empty then valid reply → returns valid reply; exactly 2 fetch calls', async () => {
     global.fetch = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: '' }] }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: 'FieldCore evaluates authorization.' }] }) });
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ type: 'text', text: '' }] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ type: 'text', text: 'FieldCore evaluates authorization.' }] }) });
 
     const p = callProvider({ system: 'sys', userMessage: 'q', history: [] });
     await vi.runAllTimersAsync();
@@ -978,8 +978,8 @@ describe('15 — callProvider (Anthropic): empty-reply retry', () => {
 
   it('empty twice → returns empty string (existing behavior); exactly 2 fetch calls', async () => {
     global.fetch = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: '' }] }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: '' }] }) });
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ type: 'text', text: '' }] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ type: 'text', text: '' }] }) });
 
     const p = callProvider({ system: 'sys', userMessage: 'q', history: [] });
     await vi.runAllTimersAsync();
@@ -989,7 +989,7 @@ describe('15 — callProvider (Anthropic): empty-reply retry', () => {
 
   it('valid reply first → returned as-is; exactly 1 fetch call', async () => {
     global.fetch = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: 'FieldCore evaluates.' }] }) });
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ type: 'text', text: 'FieldCore evaluates.' }] }) });
 
     const result = await callProvider({ system: 'sys', userMessage: 'q', history: [] });
     expect(result).toBe('FieldCore evaluates.');
@@ -998,8 +998,8 @@ describe('15 — callProvider (Anthropic): empty-reply retry', () => {
 
   it('whitespace-only then valid reply → returns valid reply; exactly 2 fetch calls', async () => {
     global.fetch = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: '   ' }] }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ text: 'FieldCore evaluates.' }] }) });
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ type: 'text', text: '   ' }] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ content: [{ type: 'text', text: 'FieldCore evaluates.' }] }) });
 
     const p = callProvider({ system: 'sys', userMessage: 'q', history: [] });
     await vi.runAllTimersAsync();

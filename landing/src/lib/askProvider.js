@@ -50,7 +50,7 @@ async function callAnthropic({ system, userMessage, history }) {
     },
     body: JSON.stringify({
       model: 'claude-haiku-5-5',
-      max_tokens: 1024,
+      max_tokens: 2048,
       system,
       messages,
     }),
@@ -61,7 +61,7 @@ async function callAnthropic({ system, userMessage, history }) {
     throw new Error(`Anthropic ${res.status}`);
   }
   const data = await res.json();
-  const reply = data.content?.[0]?.text ?? '';
+  const reply = (Array.isArray(data.content) ? data.content.find(b => b.type === 'text') : null)?.text ?? '';
   if (reply.trim()) return reply;
 
   // Empty reply — wait 300 ms and retry once with the identical request.
@@ -72,7 +72,7 @@ async function callAnthropic({ system, userMessage, history }) {
     throw new Error(`Anthropic ${res2.status}`);
   }
   const data2 = await res2.json();
-  return data2.content?.[0]?.text ?? '';
+  return (Array.isArray(data2.content) ? data2.content.find(b => b.type === 'text') : null)?.text ?? '';
 }
 
 async function callOpenAI({ system, userMessage, history }) {

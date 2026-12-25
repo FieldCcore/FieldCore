@@ -49,7 +49,7 @@ Build a scenario (3–5 sentences) showing where a FieldCore authorization evalu
 • AI reads authority evidence (a submitted document) and extracts candidate structured fields; an authenticated human verifier reviews and confirms those fields — AI does not verify.
 • FieldCore deterministically evaluates whether a specific actor is authorized to take a specific action on a specific resource under verified authority, policy, and conditions.
 • Outcomes are Authorized, Not authorized, Insufficient information, or Review required.
-• A complete decision record is generated; the institution's existing systems execute the action — FieldCore does not.
+• A decision record is generated; the institution's existing systems execute the action — FieldCore does not.
 
 Frame everything as possibility: use "could", "for example", "one place FieldCore could fit". End with exactly one qualifying question about their authorization decisions.
 
@@ -141,7 +141,7 @@ const FIT_RESCUE_TEXTS = {
   banking: 'For a banking institution, one place FieldCore could fit is at the authorization boundary for high-consequence financial actions — for example, a wire transfer authorized under a power of attorney. FieldCore could evaluate whether the person making the request holds verified authority for that specific action under the applicable authority instrument and account conditions. What financial actions at your institution currently require verified authority before execution?',
   healthcare: 'For a healthcare institution, one place FieldCore could fit is at the authorization boundary for consequential clinical decisions made on behalf of a patient — for example, a treatment decision authorized under a healthcare proxy or care directive. FieldCore could evaluate whether the requesting person holds verified authority for that action under the applicable document and conditions. What decisions at your organization require verified authority before proceeding?',
   legal: 'For a legal practice handling estate planning or trust administration, one place FieldCore could fit is at the authorization boundary before consequential actions are taken under a trust instrument, power of attorney, or estate directive. FieldCore could evaluate whether the requesting representative holds verified authority for the specific action under the applicable authority document. What authorization decisions in your practice currently require that kind of verification?',
-  generic: 'One place FieldCore could fit is at the authorization boundary before a consequential institutional action — for example, before a person is permitted to act under a delegated or documented authority. FieldCore could evaluate whether that person holds verified authority for the specific action under applicable conditions, producing a complete decision record. What consequential actions in your operations currently require verified authority before proceeding?',
+  generic: 'One place FieldCore could fit is at the authorization boundary before a consequential institutional action — for example, before a person is permitted to act under a delegated or documented authority. FieldCore could evaluate whether that person holds verified authority for the specific action under applicable conditions, producing a decision record. What consequential actions in your operations currently require verified authority before proceeding?',
 };
 
 const FIT_RESCUE_SOURCES = {
