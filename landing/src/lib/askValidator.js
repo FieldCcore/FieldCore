@@ -10,8 +10,8 @@
 import { ASSURANCE_STATUS_ITEMS } from '@/data/assuranceData';
 
 export const FALLBACK_ANSWER =
-  "I don't have enough approved FieldCore information to answer that accurately. " +
-  "For detailed information, please visit the FieldCore website or contact the team directly.";
+  "I don't have enough approved FieldCore information to answer that. " +
+  "The FieldCore team can answer it directly.";
 
 export const FALLBACK_SOURCES = [{ label: 'Contact FieldCore', href: '/contact' }];
 
@@ -182,6 +182,51 @@ function detectOrganizationRelationshipClaim(text) {
     || /\b(customer|client|partner|prospect)\s+of\s+fieldcore\b/i.test(text);
 }
 
+// ── Savings / efficiency claims ─────────────────────────────────────────────
+//
+// Rejects quantified time, cost, or efficiency claims. The model must never
+// assert that FieldCore saves a specific amount of time or money.
+
+export function detectSavingsClaim(text) {
+  // Digit + time unit (e.g. "saves 30 minutes", "reduces time by 2 hours")
+  if (/\d+\s*(minutes?|hours?|days?)\b/i.test(text)) return true;
+  // Percentage faster / reduction / improvement
+  if (/\d+\s*%\s*(faster|reduction|improvement|efficient|savings?|less)/i.test(text)) return true;
+  // X times faster / more efficient
+  if (/\d+x\s*(faster|more\s+efficient|improvement)/i.test(text)) return true;
+  // "save $..." cost saving
+  if (/saves?\s*\$[\d,]+/i.test(text)) return true;
+  // "saves N" where N is a digit (e.g. "saves 10 hours")
+  if (/saves?\s+\d+/i.test(text)) return true;
+  return false;
+}
+
+// ── Integration / partnership / certification relationship claims ─────────────
+//
+// Rejects claims that FieldCore integrates with named software, is partnered
+// with any organization, or holds compliance certifications.
+
+export function detectRelationshipClaim(text) {
+  // Integration and partnership claims
+  if (/\bintegrates?\s+with\b(?!\s+existing)/i.test(text)) return true;
+  if (/\bintegration\s+with\b(?!\s+existing)/i.test(text)) return true;
+  if (/\bpartnered?\s+with\b/i.test(text)) return true;
+  if (/\bpartners?\s+with\b/i.test(text)) return true;
+  // "works with [Capitalized word]" — implies named-organization relationship
+  if (/\bworks?\s+with\s+[A-Z][a-z]+/i.test(text)) return true;
+  // Affirmative certification claims (negated forms are truthful and allowed)
+  const lower = text.toLowerCase();
+  if (
+    /\bcertified\b/.test(lower) &&
+    !/\b(not|isn'?t|is not|are not|aren'?t|hasn'?t|has not|no|does not|never)\b.{0,80}\bcertified\b/.test(lower)
+  ) return true;
+  if (
+    /\bcompliant\s+with\b/.test(lower) &&
+    !/\b(not|isn'?t|is not|are not|aren'?t|hasn'?t|has not|no|does not|never)\b.{0,80}\bcompliant\b/.test(lower)
+  ) return true;
+  return false;
+}
+
 // ── Legal opinion claims ─────────────────────────────────────────────────────
 
 function detectLegalOpinionClaim(text) {
@@ -246,6 +291,12 @@ export function validateAnswer(answer) {
   }
   if (detectOrganizationRelationshipClaim(answer)) {
     return { valid: false, reason: 'organization-relationship-claim' };
+  }
+  if (detectSavingsClaim(answer)) {
+    return { valid: false, reason: 'savings-claim' };
+  }
+  if (detectRelationshipClaim(answer)) {
+    return { valid: false, reason: 'relationship-claim' };
   }
   if (detectLegalOpinionClaim(answer)) {
     return { valid: false, reason: 'legal-opinion-claim' };

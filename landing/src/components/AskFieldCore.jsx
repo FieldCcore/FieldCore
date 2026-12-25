@@ -242,6 +242,10 @@ export default function AskFieldCore() {
             {messages.map((msg, i) => {
               const isRevealingThis =
                 revealText !== null && i === lastAssistantIdx && msg.role === 'assistant';
+              // Remove source links whose href duplicates the CTA's href.
+              const displaySources = msg.cta
+                ? (msg.sources ?? []).filter(s => s.href !== msg.cta.href)
+                : (msg.sources ?? []);
               return (
                 <div key={i} className={`ask-msg ask-msg-${msg.role}`}>
                   {isRevealingThis ? (
@@ -261,9 +265,9 @@ export default function AskFieldCore() {
                   ) : (
                     <p className="ask-msg-text">{msg.content}</p>
                   )}
-                  {msg.sources?.length > 0 && !isRevealingThis && (
+                  {displaySources.length > 0 && !isRevealingThis && (
                     <div className="ask-sources" aria-label="Related pages">
-                      {msg.sources.map((s, si) => (
+                      {displaySources.map((s, si) => (
                         <a key={si} href={s.href} className="ask-source-link">
                           {s.label}&nbsp;→
                         </a>

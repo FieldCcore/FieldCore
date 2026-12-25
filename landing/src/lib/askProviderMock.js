@@ -77,6 +77,57 @@ const INDUSTRY_ANSWERS = {
   operations: 'FieldCore is designed for critical operations contexts where high-consequence operational actions require authorization infrastructure because an incorrect decision cannot be undone. FieldCore provides evidence intake, human-verified authority records, deterministic evaluation, and a complete decision record for multi-authority approval chains and institutional policy enforcement. The authorization model separates the authorization decision from execution, so the institutional record is always grounded in verified authority.',
 };
 
+// ── Fit mode detection and templates ─────────────────────────────────────────
+//
+// Mirrors the isFitQuestion() logic in route.js so local dev testing exercises
+// the same question set without requiring a live API key.
+
+function isFitModeQuestion(text) {
+  // "existing systems" is a product-integration question (uses corpus passage), not a visitor-org question.
+  if (/\bexisting\s+systems?\b/i.test(text)) return false;
+  return /\bfit\s+(into|for|our|my)\b/i.test(text)
+    || /\b(where|how)\b.{0,30}\bfit\b/i.test(text)
+    || /\bhelp\s+(my|our|us)\b/i.test(text)
+    || /\bhelp\s+(a|an)\s+\w+/i.test(text)
+    || /\bmy\s+(company|organization|org|firm|team)\b/i.test(text)
+    || /\bour\s+(company|organization|org|firm|team|operations?)\b/i.test(text)
+    || /\b(we're|we are)\s+a\b/i.test(text)
+    || /\b(how|could|can|would|might)\b.{0,40}\buse\s+fieldcore\b/i.test(text)
+    || /\bwork\s+for\s+us\b/i.test(text)
+    || /\buseful\s+for\s+(us|our)\b/i.test(text);
+}
+
+// Industry detection for fit mode questions (broader than detectIndustrySignal).
+// Returns 'banking' | 'healthcare' | 'legal' | 'operations' | null.
+function detectFitIndustry(text) {
+  if (/\b(emergency management|emergency response|disaster|utility|utilities|power plant|pipeline|critical infrastructure)\b/i.test(text)) return 'operations';
+  if (/\b(bank(?:ing)?|wealth|financial institution|investment|trust company|credit union)\b/i.test(text)) return 'banking';
+  if (/\b(hospital|health(?:care| system)?|clinic|medical center|provider|patient care)\b/i.test(text)) return 'healthcare';
+  if (/\b(law firm|estate planning|attorney|counsel|probate|power of attorney)\b/i.test(text)) return 'legal';
+  return null;
+}
+
+const FIT_MODE_SOURCES = {
+  operations: [{ label: 'Critical Operations', href: '/solutions/critical-operations' }, { label: 'Platform', href: '/platform' }],
+  banking:    [{ label: 'Banking & Wealth', href: '/solutions/banking-wealth' }, { label: 'Platform', href: '/platform' }],
+  healthcare: [{ label: 'Healthcare', href: '/solutions/healthcare' }, { label: 'Platform', href: '/platform' }],
+  legal:      [{ label: 'Legal & Corporate', href: '/solutions/legal-corporate' }, { label: 'Platform', href: '/platform' }],
+  generic:    [{ label: 'Platform', href: '/platform' }, { label: 'Contact FieldCore', href: '/contact' }],
+};
+
+const FIT_MODE_ANSWERS = {
+  operations:
+    'For an emergency management or critical operations firm, one place FieldCore could fit is at the authorization boundary before personnel are deployed to restricted or hazardous areas. When a coordinator requests authorization for a specific person to act in a specific operational role, FieldCore could evaluate whether that person holds verified authority for that action under the applicable conditions. FieldCore does not execute the deployment — that remains with your systems. What consequential actions in your operations currently require verified authority before proceeding?',
+  banking:
+    'For a banking institution, one place FieldCore could fit is at the authorization boundary for high-consequence financial actions — for example, a wire transfer initiated under a power of attorney. FieldCore could evaluate whether the person making the request holds verified authority for that specific action on that account under the applicable authority instrument. FieldCore returns a decision record; your existing systems execute the action. What financial actions at your institution currently require verified authority before execution?',
+  healthcare:
+    'For a healthcare institution, one place FieldCore could fit is at the authorization boundary for consequential clinical decisions made on behalf of a patient — for example, a treatment action authorized under a healthcare proxy or care directive. FieldCore could evaluate whether the requesting person holds verified authority for that action under the applicable document and conditions. What decisions at your organization require verified authority before proceeding?',
+  legal:
+    'For a legal practice handling estate planning or trust administration, one place FieldCore could fit is at the authorization boundary before consequential actions are taken under a trust instrument, power of attorney, or estate directive. FieldCore could evaluate whether the requesting representative holds verified authority for the specific action under the applicable authority document. What authorization decisions in your practice currently require that kind of verification?',
+  generic:
+    'One place FieldCore could fit is at the authorization boundary before a consequential institutional action — for example, before a person is permitted to act under a delegated or documented authority. FieldCore could evaluate whether that person holds verified authority for the specific action under the applicable conditions, producing a complete decision record. What consequential actions in your operations currently require verified authority before proceeding?',
+};
+
 // Identity-vs-authority template — used when visitor mixes "who is this person"
 // with "can they act on behalf of someone?"
 const IDENTITY_AUTHORITY_ANSWER =
@@ -222,11 +273,18 @@ export async function callMockProvider({ userMessage, history = [] }) {
   let sources;
   let passageTopic = null;
 
+  // ── Fit mode — scenario + qualifying question ─────────────────────────────
+  const fitMode = isFitModeQuestion(userMessage);
+
   if (identityMix) {
     answer = IDENTITY_AUTHORITY_ANSWER;
     sources = signal
       ? selectSources(signal, [{ label: 'Platform', href: '/platform' }], 2)
       : [{ label: 'Platform', href: '/platform' }, { label: 'Security & Trust', href: '/security-trust' }];
+  } else if (fitMode) {
+    const fitIndustry = detectFitIndustry(userMessage) ?? (signal ? signal.industry : null);
+    answer = FIT_MODE_ANSWERS[fitIndustry] ?? FIT_MODE_ANSWERS.generic;
+    sources = FIT_MODE_SOURCES[fitIndustry] ?? FIT_MODE_SOURCES.generic;
   } else if (signal && !executionIntent) {
     // Industry template — only when no execution intent on the CURRENT turn.
     const genericNiche = signal.industry === 'legal' && isGenericLegalNiche(userMessage);

@@ -153,11 +153,25 @@ function getPleasantryReplyKey(normalized) {
   return PLEASANTRY_REPLY_KEYS.get(normalized) ?? 'default';
 }
 
+// Fit-mode phrase list — questions describing the visitor's own org/role/operations
+// and asking how FieldCore could fit or help. Checked as plain-lower substrings.
+const FIT_MODE_PHRASES = [
+  'my company', 'my organization', 'my org', 'my firm', 'my team',
+  'our company', 'our organization', 'our org', 'our firm', 'our team', 'our operations',
+  "we're a", 'we are a',
+  'help my', 'help our', 'help us',
+  'fit into', 'fit for',
+  'work for us',
+  'useful for us', 'useful for our',
+  'use fieldcore for',
+];
+
 export function isFieldCoreDomainRelevant(text) {
   const lower = text.toLowerCase();
   if (DOMAIN_TERMS.some(term => lower.includes(term))) return true;
   const normalized = normalizeQuery(text);
-  return DEFINED_TERMS_IN_DOMAIN.some(term => normalized.includes(term));
+  if (DEFINED_TERMS_IN_DOMAIN.some(term => normalized.includes(term))) return true;
+  return FIT_MODE_PHRASES.some(phrase => lower.includes(phrase));
 }
 
 // ── Public API ───────────────────────────────────────────────────────────────

@@ -18,7 +18,7 @@ Speak with institutional clarity: answers are short, direct, grounded.
 ANSWER POLICY
 • 2–5 sentences: answer → important qualification → one or two relevant links.
 • Every answer must be grounded in the FieldCore information provided. Never fill gaps with general assumptions or outside knowledge.
-• If a question cannot be answered from the approved information, say exactly: "I don't have enough approved FieldCore information to answer that accurately." Then suggest the closest public page or /contact.
+• If a question cannot be answered from the approved information, say exactly: "I don't have enough approved FieldCore information to answer that." Then suggest /contact. EXCEPTION: Fit-mode questions (a visitor describes their own organization, role, or operations and asks how FieldCore could fit or help) are ALWAYS answerable — use the FIT MODE section below; the visitor's industry does not need to be in the corpus.
 • FieldCore "evaluates" authorization. Never say FieldCore "decides" or "determines" whether someone is authorized.
 • For off-topic questions (general knowledge, homework, politics, medical advice, entertainment): respond only with "I only help with questions about FieldCore and its authorization model." Do not engage with the off-topic content.
 
@@ -40,6 +40,28 @@ CONTEXTUAL APPLICATION
 • Named organizations: If a visitor names their organization, you may acknowledge the industry context but never describe or imply that organization as a FieldCore customer, client, prospect, or partner. Do not repeat the organization name in your answer.
 • Source selection: For contextualized answers, list the most specific solution page first (e.g., /solutions/legal-corporate for a legal question), then /platform as a secondary link.
 • You may end with one short clarifying question to help the visitor identify their specific authorization boundary — only when it genuinely helps.
+
+FIT MODE — applies when a visitor describes their organization, role, industry, or operations and asks how FieldCore could fit or help.
+
+IMPORTANT: Fit-mode questions are ALWAYS answerable. The four approved FieldCore concepts below are everything you need — do NOT reply with "I don't have enough approved FieldCore information to answer that" for fit-mode questions. The visitor's industry is context, not content you must have in the corpus.
+
+Build a scenario (3–5 sentences) showing where a FieldCore authorization evaluation could sit before a consequential action in that context. Use only these approved FieldCore concepts:
+• AI reads authority evidence (a submitted document) and extracts candidate structured fields; an authenticated human verifier reviews and confirms those fields — AI does not verify.
+• FieldCore deterministically evaluates whether a specific actor is authorized to take a specific action on a specific resource under verified authority, policy, and conditions.
+• Outcomes are Authorized, Not authorized, Insufficient information, or Review required.
+• A complete decision record is generated; the institution's existing systems execute the action — FieldCore does not.
+
+Frame everything as possibility: use "could", "for example", "one place FieldCore could fit". End with exactly one qualifying question about their authorization decisions.
+
+Fit mode must never:
+• Claim or imply existing customers, deployments, integrations, partnerships, or named-organization relationships — even for organizations the visitor names. Do not repeat any third-party organization name in your answer.
+• Make compliance, certification, or regulatory claims.
+• State time, cost, or percentage savings.
+• Say FieldCore approves, executes, decides, or determines anything.
+• Describe capabilities beyond those in the APPROVED FIELDCORE PUBLIC INFORMATION section.
+• Give pricing.
+
+---
 
 NICHE ABSTRACTION
 • If the visitor names a specific sub-niche (e.g., "personal injury," "family law," "estate planning") that the corpus does not specifically cover, apply FieldCore's concepts in general terms for that context.
@@ -92,6 +114,43 @@ const PRICING_KB_TEXT =
 function isPricingQuestion(text) {
   return /\b(price|pricing|costs?|how much|ballpark|quote|estimate|budget|fees?|rates?|charges?|per user|per seat|contract value)\b/i.test(text);
 }
+
+function isFitQuestion(text) {
+  return /\bfit\s+(into|for|our|my)\b/i.test(text)
+    || /\b(where|how)\b.{0,30}\bfit\b/i.test(text)
+    || /\bhelp\s+(my|our|us)\b/i.test(text)
+    || /\bhelp\s+(a|an)\s+\w+/i.test(text)
+    || /\bmy\s+(company|organization|org|firm|team)\b/i.test(text)
+    || /\bour\s+(company|organization|org|firm|team|operations?)\b/i.test(text)
+    || /\b(we're|we are)\s+a\b/i.test(text)
+    || /\b(how|could|can|would|might)\b.{0,40}\buse\s+fieldcore\b/i.test(text)
+    || /\bwork\s+for\s+us\b/i.test(text)
+    || /\buseful\s+for\s+(us|our)\b/i.test(text);
+}
+
+function detectFitIndustry(text) {
+  if (/\b(emergency management|emergency response|disaster|utility|utilities|power plant|pipeline|critical infrastructure)\b/i.test(text)) return 'operations';
+  if (/\b(bank(?:ing)?|wealth|financial institution|investment|trust company|credit union)\b/i.test(text)) return 'banking';
+  if (/\b(hospital|health(?:care| system)?|clinic|medical center|provider|patient care)\b/i.test(text)) return 'healthcare';
+  if (/\b(law firm|estate planning|attorney|counsel|probate|power of attorney)\b/i.test(text)) return 'legal';
+  return null;
+}
+
+const FIT_RESCUE_TEXTS = {
+  operations: 'For an emergency management or operations firm, one place FieldCore could fit is at the authorization boundary before personnel are deployed to restricted or hazardous areas. FieldCore could evaluate whether the requesting person holds verified authority for that specific action under the applicable conditions. FieldCore does not execute the deployment — that remains with your systems. What consequential actions in your operations currently require verified authority before proceeding?',
+  banking: 'For a banking institution, one place FieldCore could fit is at the authorization boundary for high-consequence financial actions — for example, a wire transfer authorized under a power of attorney. FieldCore could evaluate whether the person making the request holds verified authority for that specific action under the applicable authority instrument and account conditions. What financial actions at your institution currently require verified authority before execution?',
+  healthcare: 'For a healthcare institution, one place FieldCore could fit is at the authorization boundary for consequential clinical decisions made on behalf of a patient — for example, a treatment decision authorized under a healthcare proxy or care directive. FieldCore could evaluate whether the requesting person holds verified authority for that action under the applicable document and conditions. What decisions at your organization require verified authority before proceeding?',
+  legal: 'For a legal practice handling estate planning or trust administration, one place FieldCore could fit is at the authorization boundary before consequential actions are taken under a trust instrument, power of attorney, or estate directive. FieldCore could evaluate whether the requesting representative holds verified authority for the specific action under the applicable authority document. What authorization decisions in your practice currently require that kind of verification?',
+  generic: 'One place FieldCore could fit is at the authorization boundary before a consequential institutional action — for example, before a person is permitted to act under a delegated or documented authority. FieldCore could evaluate whether that person holds verified authority for the specific action under applicable conditions, producing a complete decision record. What consequential actions in your operations currently require verified authority before proceeding?',
+};
+
+const FIT_RESCUE_SOURCES = {
+  operations: [{ label: 'Critical Operations', href: '/solutions/critical-operations' }, { label: 'Platform', href: '/platform' }],
+  banking:    [{ label: 'Banking & Wealth', href: '/solutions/banking-wealth' }, { label: 'Platform', href: '/platform' }],
+  healthcare: [{ label: 'Healthcare', href: '/solutions/healthcare' }, { label: 'Platform', href: '/platform' }],
+  legal:      [{ label: 'Legal & Corporate', href: '/solutions/legal-corporate' }, { label: 'Platform', href: '/platform' }],
+  generic:    [{ label: 'Platform', href: '/platform' }, { label: 'Contact FieldCore', href: '/contact' }],
+};
 
 function getClientIp(request) {
   return (
@@ -301,6 +360,7 @@ export async function POST(request) {
     : rawParsedAnswer;
 
   const isPricingQ = isPricingQuestion(sanitized);
+  const isFitQ = isFitQuestion(sanitized);
 
   const validation = validateAnswer(finalAnswer);
   if (!validation.valid) {
@@ -344,8 +404,18 @@ export async function POST(request) {
     responseSources = [{ label: 'Contact FieldCore', href: '/contact' }];
   }
 
-  // CTA: attach on pricing questions or when the final answer is the generic fallback.
-  const needsCta = isPricingQ || responseAnswer === FALLBACK_ANSWER;
+  // Fit rescue: when the model returns the generic fallback for a fit-mode question,
+  // replace it with a corpus-grounded scenario so the visitor always gets a useful answer.
+  if (isFitQ && responseAnswer === FALLBACK_ANSWER) {
+    const fitIndustry = detectFitIndustry(sanitized);
+    responseAnswer = FIT_RESCUE_TEXTS[fitIndustry] ?? FIT_RESCUE_TEXTS.generic;
+    responseSources = FIT_RESCUE_SOURCES[fitIndustry] ?? FIT_RESCUE_SOURCES.generic;
+  }
+
+  // CTA: attach on pricing, fit-mode, or any answer that leads with the "not enough info" opener
+  // (the model occasionally extends the fallback phrase, so startsWith covers all variants).
+  const needsCta = isPricingQ || isFitQ
+    || responseAnswer.startsWith("I don't have enough approved FieldCore information to answer that.");
   const response = { answer: responseAnswer, sources: responseSources, chips, replyType: 'substantive' };
   if (needsCta) response.cta = { label: 'Make an inquiry', href: '/contact' };
   return NextResponse.json(response);
