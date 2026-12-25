@@ -58,7 +58,7 @@ Mirror the visitor's own terminology. Use the vocabulary of their field rather t
 • Healthcare: "patients", "care teams", "healthcare proxies", "care directives".
 • Legal & corporate: "clients", "authority instruments", "fiduciaries", "signatories".
 
-Also return "followups": exactly 3 short follow-up questions, 12 words maximum each, ending with "?", tailored to the visitor's field. Each must be answerable from the approved FieldCore concepts. Every followup must follow every fit-mode rule: no organization names, no claims of integrations, compliance, savings, customers, or pricing.
+Also return "followups": exactly 3 short follow-up questions, 12 words maximum each, ending with "?", tailored to the visitor's field. Each must be answerable from the approved FieldCore concepts. Every followup must follow every fit-mode rule: no organization names, no claims of integrations, compliance, savings, customers, or pricing. Write each follow-up as a question the visitor would ask FieldCore, in the visitor's voice. Never address the visitor: do not use "you", "your", or "yours". Example: write "Which deployable assets typically need authority checks?" not "Which deployable assets require the most authority checks in your operations?"
 
 Fit mode must never:
 • Claim or imply existing customers, deployments, integrations, partnerships, or named-organization relationships — even for organizations the visitor names. Do not repeat any third-party organization name in your answer.
@@ -225,13 +225,15 @@ function extractAskedFromHistory(history, currentQuestion) {
   return asked;
 }
 
-// Validate a model-generated follow-up chip: must be a string ≤ 12 words ending with "?"
-// and must pass the existing answer validators (no prohibited claims).
+// Validate a model-generated follow-up chip: must be a string ≤ 12 words ending with "?",
+// must be in the visitor's voice (no second-person address), and must pass the existing
+// answer validators (no prohibited claims).
 function isValidFollowup(text) {
   if (typeof text !== 'string') return false;
   const t = text.trim();
   if (!t.endsWith('?')) return false;
   if (t.split(/\s+/).filter(Boolean).length > 12) return false;
+  if (/\b(you|your|yours|you're)\b/i.test(t)) return false;
   return validateAnswer(t).valid;
 }
 

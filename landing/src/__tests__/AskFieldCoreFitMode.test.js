@@ -389,3 +389,77 @@ describe('G — Contextual chips: non-fit answer → general chips (not model fo
     expect(data.chips).not.toEqual(VALID_FOLLOWUPS);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// H — Visitor-voice validation: followups must not address the visitor
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('H — Visitor-voice: followup containing "your" → general chips', () => {
+  it('falls back to general chips when one followup contains "your"', async () => {
+    vi.mocked(callProvider).mockResolvedValue(
+      providerJsonWithFollowups(FIT_ANSWER, [{ label: 'Platform', href: '/platform' }], [
+        VALID_FOLLOWUPS[0],
+        'Which deployable assets need the most review in your operations?',
+        VALID_FOLLOWUPS[2],
+      ]),
+    );
+    const res = await POST(makeRequest({
+      question: 'How would FieldCore fit into our emergency management firm?',
+    }));
+    const data = await res.json();
+    expect(data.chips).not.toContain('Which deployable assets need the most review in your operations?');
+    expect(data.chips.length).toBeGreaterThan(0);
+  });
+
+  it('falls back to general chips when one followup contains "you"', async () => {
+    vi.mocked(callProvider).mockResolvedValue(
+      providerJsonWithFollowups(FIT_ANSWER, [{ label: 'Platform', href: '/platform' }], [
+        VALID_FOLLOWUPS[0],
+        'How do you document authority decisions today?',
+        VALID_FOLLOWUPS[2],
+      ]),
+    );
+    const res = await POST(makeRequest({
+      question: 'How would FieldCore fit into our emergency management firm?',
+    }));
+    const data = await res.json();
+    expect(data.chips).not.toContain('How do you document authority decisions today?');
+    expect(data.chips.length).toBeGreaterThan(0);
+  });
+});
+
+describe('H — Visitor-voice: all 3 chips in visitor voice → returned as chips', () => {
+  it('returns model followups when all 3 are visitor-voice (no you/your)', async () => {
+    const visitorVoice = [
+      'Which deployable assets typically need authority checks?',
+      'What does the decision record include after an evaluation?',
+      'How does FieldCore handle Insufficient information results?',
+    ];
+    vi.mocked(callProvider).mockResolvedValue(
+      providerJsonWithFollowups(FIT_ANSWER, [{ label: 'Platform', href: '/platform' }], visitorVoice),
+    );
+    const res = await POST(makeRequest({
+      question: 'How would FieldCore fit into our emergency management firm?',
+    }));
+    const data = await res.json();
+    expect(data.chips).toEqual(visitorVoice);
+  });
+});
+
+describe('H — Visitor-voice: mixed set with second-person → general chips', () => {
+  it('falls back when only one of 3 uses "yours"', async () => {
+    vi.mocked(callProvider).mockResolvedValue(
+      providerJsonWithFollowups(FIT_ANSWER, [{ label: 'Platform', href: '/platform' }], [
+        VALID_FOLLOWUPS[0],
+        VALID_FOLLOWUPS[1],
+        'Is the decision record format yours to configure?',
+      ]),
+    );
+    const res = await POST(makeRequest({
+      question: 'How would FieldCore fit into our emergency management firm?',
+    }));
+    const data = await res.json();
+    expect(data.chips).not.toContain('Is the decision record format yours to configure?');
+    expect(data.chips.length).toBeGreaterThan(0);
+  });
+});
