@@ -27,14 +27,23 @@ export default function AskFieldCore() {
   const genRef         = useRef(0);          // incremented per sendQuestion call; stale-check guard
   const revealTimerRef = useRef(null);       // setInterval handle for word reveal
 
+  // Bundle all panel-close cleanup so setState is never called synchronously
+  // inside an effect (react-hooks/set-state-in-effect).
+  const handleClose = useCallback(() => {
+    if (revealTimerRef.current) { clearInterval(revealTimerRef.current); revealTimerRef.current = null; }
+    setIsThinking(false);
+    setRevealText(null);
+    setIsOpen(false);
+  }, []);
+
   // Escape closes the panel
   useEffect(() => {
     function onKey(e) {
-      if (e.key === 'Escape' && isOpen) setIsOpen(false);
+      if (e.key === 'Escape' && isOpen) handleClose();
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [isOpen]);
+  }, [isOpen, handleClose]);
 
   // Focus input when panel opens
   useEffect(() => {
@@ -55,15 +64,6 @@ export default function AskFieldCore() {
       if (revealTimerRef.current) clearInterval(revealTimerRef.current);
     };
   }, []);
-
-  // Clear pacing state when panel is closed
-  useEffect(() => {
-    if (!isOpen) {
-      if (revealTimerRef.current) { clearInterval(revealTimerRef.current); revealTimerRef.current = null; }
-      setIsThinking(false);
-      setRevealText(null);
-    }
-  }, [isOpen]);
 
   const sendQuestion = useCallback(async (question) => {
     const q = question.trim();
@@ -173,7 +173,7 @@ export default function AskFieldCore() {
     sendQuestion(inputValue);
   }
 
-  const toggleOpen = () => setIsOpen(o => !o);
+  const toggleOpen = () => isOpen ? handleClose() : setIsOpen(true);
   const isEmpty = messages.length === 0 && !isThinking;
 
   // Chips are shown only after the last assistant message, never while thinking or revealing
@@ -201,7 +201,7 @@ export default function AskFieldCore() {
             </div>
             <button
               className="ask-close"
-              onClick={() => setIsOpen(false)}
+              onClick={handleClose}
               aria-label="Close Ask About FieldCore"
               type="button"
             >
@@ -212,7 +212,7 @@ export default function AskFieldCore() {
           </div>
 
           <div className="ask-content">
-          <p className="ask-subtext">Answers from FieldCore's approved public information.</p>
+          <p className="ask-subtext">Answers from FieldCore&apos;s approved public information.</p>
 
           {/* Conversation */}
           <div
@@ -340,7 +340,7 @@ export default function AskFieldCore() {
               </button>
             </div>
             <p id="ask-privacy-note" className="ask-privacy">
-              Don't include confidential, customer, or personal information.
+              Don&apos;t include confidential, customer, or personal information.
             </p>
           </form>
           </div>{/* end .ask-content */}
