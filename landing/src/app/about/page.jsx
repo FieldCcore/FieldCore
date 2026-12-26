@@ -42,7 +42,7 @@ export default function AboutPage() {
             <p className="dv-body" style={{ marginTop: 16 }}>
               FieldCore is built to govern that evaluation: from the original evidence,
               through human-verified authority records, to a deterministic decision with
-              a complete audit trail.
+              auditable decision evidence.
             </p>
           </div>
         </div>

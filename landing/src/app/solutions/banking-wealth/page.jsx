@@ -53,7 +53,7 @@ export default function BankingWealthPage() {
               A power of attorney may authorize a wire transfer. A trust instrument may
               govern account access. The document exists. The question is whether the
               institution can evaluate that authority deterministically at the point of
-              action — with a complete record of why the decision was reached.
+              action — with a record of why the decision was reached.
             </p>
             <div className="dv-contract-group" role="list" aria-label="Banking and wealth authorization use cases">
               {USE_CASES.map(uc => (
