@@ -57,7 +57,7 @@ export default function CriticalOperationsPage() {
             </p>
             <p className="dv-body" style={{ marginTop: 16 }}>
               FieldCore provides that infrastructure: evidence intake, human-verified authority
-              records, deterministic evaluation, and a complete decision record for every
+              records, deterministic evaluation, and a decision record for every
               authorization outcome.
             </p>
             <div className="dv-contract-group" role="list" aria-label="Critical operations authorization use cases">

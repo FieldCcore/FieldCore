@@ -110,7 +110,7 @@ export const CORPUS_PASSAGES = [
     id: 'operations',
     industry: 'operations',
     topic: 'operations',
-    text: 'Critical Operations: Authorization for high-consequence operational actions, multi-authority approval chains, institutional policy enforcement, and audit-ready authorization records. Some operational contexts require authorization infrastructure because the consequences of an incorrect decision cannot be undone. FieldCore provides evidence intake, human-verified authority records, deterministic evaluation, and a complete decision record.',
+    text: 'Critical Operations: Authorization for high-consequence operational actions, multi-authority approval chains, institutional policy enforcement, and audit-ready authorization records. Some operational contexts require authorization infrastructure because the consequences of an incorrect decision cannot be undone. FieldCore provides evidence intake, human-verified authority records, deterministic evaluation, and a decision record.',
     sources: [{ label: 'Critical Operations', href: '/solutions/critical-operations' }],
   },
 ];
